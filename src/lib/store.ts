@@ -1,101 +1,54 @@
-export interface MoodEntry {
-  mood: string;
-  emoji: string;
-  timestamp: string;
+import { supabase } from './supabase';
+
+export async function addMood(mood: string, emoji: string) {
+  await supabase.from('moods').insert({ mood, emoji });
 }
 
-export interface MessageEntry {
-  role: string;
-  content: string;
-  timestamp: string;
-}
-
-export interface MissionEntry {
-  id: number;
-  title: string;
-  emoji: string;
-  points: number;
-  done: boolean;
-}
-
-export interface CrisisEntry {
-  level: string;
-  timestamp: string;
-  resolved: boolean;
-}
-
-export interface LucaStore {
-  moods: MoodEntry[];
-  messages: MessageEntry[];
-  missions: MissionEntry[];
-  crisis: CrisisEntry | null;
-  score: number;
-  screenMinutes: number;
-  lastUpdated: string;
-}
-
-const DEFAULT_STORE: LucaStore = {
-  moods: [],
-  messages: [],
-  missions: [],
-  crisis: null,
-  score: 120,
-  screenMinutes: 0,
-  lastUpdated: new Date().toISOString(),
-};
-
-export function getStore(): LucaStore {
-  if (typeof window === 'undefined') return DEFAULT_STORE;
-  try {
-    const raw = localStorage.getItem('luca_store');
-    return raw ? JSON.parse(raw) : DEFAULT_STORE;
-  } catch {
-    return DEFAULT_STORE;
-  }
-}
-
-export function saveStore(data: Partial<LucaStore>) {
-  if (typeof window === 'undefined') return;
-  const current = getStore();
-  const updated = { ...current, ...data, lastUpdated: new Date().toISOString() };
-  localStorage.setItem('luca_store', JSON.stringify(updated));
-}
-
-export function addMood(mood: string, emoji: string) {
-  const current = getStore();
-  const newMood: MoodEntry = { mood, emoji, timestamp: new Date().toISOString() };
-  const moods = [newMood, ...current.moods].slice(0, 7);
-  saveStore({ moods });
-}
-
-export function addMessage(role: string, content: string, crisisLevel?: string | null) {
-  const current = getStore();
-  const newMsg: MessageEntry = { role, content, timestamp: new Date().toISOString() };
-  const messages = [...current.messages, newMsg].slice(-50);
-  
-  let crisis = current.crisis;
+export async function addMessage(role: string, content: string, crisisLevel?: string | null) {
+  await supabase.from('messages').insert({ role, content });
   if (crisisLevel === 'HIGH' || crisisLevel === 'MEDIUM') {
-    crisis = { level: crisisLevel, timestamp: new Date().toISOString(), resolved: false };
-  }
-  saveStore({ messages, crisis });
-}
-
-export function updateMissions(missions: MissionEntry[]) {
-  saveStore({ missions });
-}
-
-export function updateScore(score: number) {
-  saveStore({ score });
-}
-
-export function resolveCrisis() {
-  const current = getStore();
-  if (current.crisis) {
-    saveStore({ crisis: { ...current.crisis, resolved: true } });
+    await supabase.from('alerts').insert({
+      level: crisisLevel,
+      message: `Crisis level ${crisisLevel} detected`,
+      child_message: content,
+      resolved: false,
+    });
   }
 }
 
-export function addScreenMinutes(mins: number) {
-  const current = getStore();
-  saveStore({ screenMinutes: current.screenMinutes + mins });
+export async function updateMissions(missions: any[]) {
+  for (const mission of missions) {
+    await supabase.from('missions').upsert({
+      id: mission.id,
+      title: mission.title,
+      emoji: mission.emoji,
+      points: mission.points,
+      done: mission.done,
+    });
+  }
+}
+
+export async function updateScore(value: number) {
+  await supabase.from('score').upsert({ id: 1, value });
+}
+
+export async function getStore() {
+  const [moods, messages, missions, score] = await Promise.all([
+    supabase.from('moods').select('*').order('created_at', { ascending: false }).limit(7),
+    supabase.from('messages').select('*').order('created_at', { ascending: true }).limit(50),
+    supabase.from('missions').select('*').order('id'),
+    supabase.from('score').select('*').single(),
+  ]);
+  return {
+    moods: moods.data || [],
+    messages: messages.data || [],
+    missions: missions.data || [],
+    score: score.data?.value || 120,
+    screenMinutes: 12,
+    crisis: null,
+  };
+}
+
+export async function resolveCrisis() {
+  await supabase.from('alerts').update({ resolved: true }).eq('resolved', false);
 }
