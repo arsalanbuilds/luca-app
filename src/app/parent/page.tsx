@@ -52,7 +52,9 @@ export default function ParentDashboard() {
   const completedMissions = missions.filter((m: any) => m.done).length;
   const lastMood = moods[0];
   const screenMins = store?.screenMinutes || 12;
-  const unresolvedAlerts = alerts.filter(a => !a.resolved);
+
+  const validAlerts = alerts.filter(a => ALERT_CONFIG[a.level as keyof typeof ALERT_CONFIG]);
+  const unresolvedAlerts = validAlerts.filter(a => !a.resolved);
 
   const todayMessages = messages.filter((m: any) => {
     const today = new Date().toDateString();
@@ -86,7 +88,8 @@ export default function ParentDashboard() {
 
       {/* SOS Alerts */}
       {unresolvedAlerts.map(alert => {
-        const config = ALERT_CONFIG[alert.level];
+        const config = ALERT_CONFIG[alert.level as keyof typeof ALERT_CONFIG];
+        if (!config) return null;
         return (
           <div
             key={alert.id || alert.created_at}
@@ -162,7 +165,7 @@ export default function ParentDashboard() {
                 <p className="text-xs text-gray-400">completed</p>
               </div>
               <div className="bg-pink-50 border border-pink-100 rounded-2xl p-3 text-center">
-                <p className="text-2xl">{lastMood ? MOOD_EMOJI[lastMood.mood] : '—'}</p>
+                <p className="text-2xl">{lastMood ? MOOD_EMOJI[lastMood.mood] || '😊' : '—'}</p>
                 <p className="text-xs font-bold text-gray-700 mt-1">Last mood</p>
                 <p className="text-xs text-gray-400">
                   {lastMood ? new Date(lastMood.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'No data'}
@@ -179,7 +182,7 @@ export default function ParentDashboard() {
                 <div className="flex gap-4 flex-wrap">
                   {moods.slice(0, 7).map((m: any, i: number) => (
                     <div key={i} className="flex flex-col items-center gap-1">
-                      <span className="text-2xl">{MOOD_EMOJI[m.mood]}</span>
+                      <span className="text-2xl">{MOOD_EMOJI[m.mood] || '😊'}</span>
                       <span className="text-xs text-gray-400">
                         {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
@@ -217,19 +220,23 @@ export default function ParentDashboard() {
             </div>
 
             {/* Resolved alerts */}
-            {alerts.filter(a => a.resolved).length > 0 && (
+            {validAlerts.filter(a => a.resolved).length > 0 && (
               <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
                 <p className="font-bold text-gray-800 mb-3">✅ Resolved alerts</p>
                 <div className="space-y-2">
-                  {alerts.filter(a => a.resolved).map((alert, i) => (
-                    <div key={i} className="flex items-center gap-2 text-sm text-gray-500">
-                      <span>{ALERT_CONFIG[alert.level].emoji}</span>
-                      <span>{ALERT_CONFIG[alert.level].label}</span>
-                      <span className="ml-auto text-xs">
-                        {alert.created_at ? new Date(alert.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                      </span>
-                    </div>
-                  ))}
+                  {validAlerts.filter(a => a.resolved).map((alert, i) => {
+                    const config = ALERT_CONFIG[alert.level as keyof typeof ALERT_CONFIG];
+                    if (!config) return null;
+                    return (
+                      <div key={i} className="flex items-center gap-2 text-sm text-gray-500">
+                        <span>{config.emoji}</span>
+                        <span>{config.label}</span>
+                        <span className="ml-auto text-xs">
+                          {alert.created_at ? new Date(alert.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -346,8 +353,8 @@ export default function ParentDashboard() {
                 </div>
                 <div className="bg-orange-50 rounded-xl p-3">
                   <p className="font-semibold text-orange-700 mb-1">⚠️ Safety & alerts</p>
-                  <p>{alerts.length > 0
-                    ? `${alerts.length} alert(s) detected. ${alerts.filter(a => a.resolved).length} resolved. Content filter is ${settings.contentFilter ? 'active' : 'inactive'}.`
+                  <p>{validAlerts.length > 0
+                    ? `${validAlerts.length} alert(s) detected. ${validAlerts.filter(a => a.resolved).length} resolved. Content filter is ${settings.contentFilter ? 'active' : 'inactive'}.`
                     : `No safety alerts. All content filters are ${settings.contentFilter ? 'active' : 'inactive'} ✅`}</p>
                 </div>
               </div>
