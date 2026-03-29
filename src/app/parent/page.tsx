@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { getStore, resolveCrisis, LucaStore } from '@/lib/store';
+import { getStore, resolveCrisis } from '@/lib/store';
 import { getAlerts, resolveAlert, SOSAlert, ALERT_CONFIG } from '@/lib/alerts';
 
 const MOOD_EMOJI: Record<string, string> = {
@@ -10,7 +10,7 @@ const MOOD_EMOJI: Record<string, string> = {
 
 export default function ParentDashboard() {
   const [tab, setTab] = useState<'overview' | 'activity' | 'controls' | 'reports'>('overview');
-  const [store, setStore] = useState<LucaStore | null>(null);
+  const [store, setStore] = useState<any>(null);
   const [alerts, setAlerts] = useState<SOSAlert[]>([]);
   const [settings, setSettings] = useState({
     dailyLimit: 60,
@@ -24,37 +24,39 @@ export default function ParentDashboard() {
   });
 
   useEffect(() => {
-    const load = () => {
-      setStore(getStore());
-      setAlerts(getAlerts());
+    const load = async () => {
+      const storeData = await getStore();
+      setStore(storeData);
+      const alertData = await getAlerts();
+      setAlerts(alertData);
     };
     load();
     const interval = setInterval(load, 3000);
     return () => clearInterval(interval);
   }, []);
 
-  const handleResolveCrisis = () => {
-    resolveCrisis();
-    setStore(getStore());
+  const handleResolveCrisis = async () => {
+    await resolveCrisis();
+    const storeData = await getStore();
+    setStore(storeData);
   };
 
   const toggleSetting = (key: keyof typeof settings) => {
     setSettings(prev => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const crisis = store?.crisis;
   const moods = store?.moods || [];
   const messages = store?.messages || [];
   const missions = store?.missions || [];
   const score = store?.score || 0;
-  const completedMissions = missions.filter(m => m.done).length;
+  const completedMissions = missions.filter((m: any) => m.done).length;
   const lastMood = moods[0];
   const screenMins = store?.screenMinutes || 12;
   const unresolvedAlerts = alerts.filter(a => !a.resolved);
 
-  const todayMessages = messages.filter(m => {
+  const todayMessages = messages.filter((m: any) => {
     const today = new Date().toDateString();
-    return new Date(m.timestamp).toDateString() === today;
+    return new Date(m.created_at).toDateString() === today;
   });
 
   return (
@@ -82,18 +84,16 @@ export default function ParentDashboard() {
         </div>
       </div>
 
-      {/* SOS Alerts — shown above everything */}
+      {/* SOS Alerts */}
       {unresolvedAlerts.map(alert => {
         const config = ALERT_CONFIG[alert.level];
         return (
           <div
-            key={alert.timestamp}
+            key={alert.id || alert.created_at}
             className={`mx-4 mt-4 border-2 rounded-2xl p-4 ${
-              config.color === 'red'
-                ? 'bg-red-50 border-red-300'
-                : config.color === 'orange'
-                ? 'bg-orange-50 border-orange-300'
-                : 'bg-yellow-50 border-yellow-300'
+              config.color === 'red' ? 'bg-red-50 border-red-300' :
+              config.color === 'orange' ? 'bg-orange-50 border-orange-300' :
+              'bg-yellow-50 border-yellow-300'
             }`}
           >
             <div className="flex items-start gap-3">
@@ -102,60 +102,28 @@ export default function ParentDashboard() {
                 <p className={`font-bold text-sm ${
                   config.color === 'red' ? 'text-red-700' :
                   config.color === 'orange' ? 'text-orange-700' : 'text-yellow-700'
-                }`}>
-                  {config.label}
-                </p>
+                }`}>{config.label}</p>
                 <p className="text-gray-600 text-sm mt-1">Your child said:</p>
                 <p className="text-gray-800 text-sm italic font-medium mt-0.5 bg-white/60 rounded-xl px-3 py-2">
-                  "{alert.childMessage}"
+                  "{alert.child_message}"
                 </p>
                 <p className="text-gray-400 text-xs mt-2">
-                  {new Date(alert.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  {alert.created_at ? new Date(alert.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}
                 </p>
-                <div className="flex gap-2 mt-3">
-                  <button
-                    onClick={() => {
-                      resolveAlert(alert.timestamp);
-                      setAlerts(getAlerts());
-                    }}
-                    className="bg-gray-800 text-white text-xs font-bold px-4 py-2 rounded-xl hover:bg-gray-900 transition-all"
-                  >
-                    ✅ I've spoken to my child
-                  </button>
-                </div>
+                <button
+                  onClick={async () => {
+                    if (alert.id) await resolveAlert(alert.id);
+                    setAlerts(await getAlerts());
+                  }}
+                  className="mt-3 bg-gray-800 text-white text-xs font-bold px-4 py-2 rounded-xl hover:bg-gray-900 transition-all"
+                >
+                  ✅ I've spoken to my child
+                </button>
               </div>
             </div>
           </div>
         );
       })}
-
-      {/* Old crisis alert from store */}
-      {crisis && !crisis.resolved && unresolvedAlerts.length === 0 && (
-        <div className="mx-4 mt-4 bg-red-50 border-2 border-red-200 rounded-2xl p-4">
-          <div className="flex items-start gap-3">
-            <span className="text-2xl">🚨</span>
-            <div className="flex-1">
-              <p className="text-red-700 font-bold text-sm">Crisis Shield Alert</p>
-              <p className="text-red-600 text-sm mt-0.5">
-                Your child expressed distress. Luca has been supportive — a real check-in from you would mean the world right now.
-              </p>
-              <button
-                onClick={handleResolveCrisis}
-                className="mt-3 bg-red-600 text-white text-sm font-bold px-4 py-2 rounded-xl hover:bg-red-700 transition-all"
-              >
-                ✅ I'll check in now
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {crisis && crisis.resolved && unresolvedAlerts.length === 0 && (
-        <div className="mx-4 mt-4 bg-green-50 border-2 border-green-200 rounded-2xl p-4 flex items-center gap-3">
-          <span className="text-2xl">✅</span>
-          <p className="text-green-700 font-medium text-sm">You checked in — that's the most important thing. Luca is proud of you too 🫶</p>
-        </div>
-      )}
 
       {/* Nav */}
       <div className="flex mx-4 mt-4 bg-white rounded-2xl p-1 shadow-sm border border-gray-100">
@@ -197,9 +165,7 @@ export default function ParentDashboard() {
                 <p className="text-2xl">{lastMood ? MOOD_EMOJI[lastMood.mood] : '—'}</p>
                 <p className="text-xs font-bold text-gray-700 mt-1">Last mood</p>
                 <p className="text-xs text-gray-400">
-                  {lastMood
-                    ? new Date(lastMood.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                    : 'No data'}
+                  {lastMood ? new Date(lastMood.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'No data'}
                 </p>
               </div>
             </div>
@@ -208,16 +174,14 @@ export default function ParentDashboard() {
             <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
               <p className="font-bold text-gray-800 mb-3">😊 Mood check-ins</p>
               {moods.length === 0 ? (
-                <p className="text-gray-400 text-sm text-center py-4">
-                  No mood check-ins yet — ask your child to open Luca!
-                </p>
+                <p className="text-gray-400 text-sm text-center py-4">No mood check-ins yet — ask your child to open Luca!</p>
               ) : (
                 <div className="flex gap-4 flex-wrap">
-                  {moods.slice(0, 7).map((m, i) => (
+                  {moods.slice(0, 7).map((m: any, i: number) => (
                     <div key={i} className="flex flex-col items-center gap-1">
                       <span className="text-2xl">{MOOD_EMOJI[m.mood]}</span>
                       <span className="text-xs text-gray-400">
-                        {new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
                   ))}
@@ -246,16 +210,13 @@ export default function ParentDashboard() {
                   <p className="text-gray-700 text-sm font-medium">Points from real-world activity</p>
                   <p className="text-gray-400 text-xs mt-1">{completedMissions} missions completed</p>
                   <div className="w-full bg-gray-100 rounded-full h-2 mt-2">
-                    <div
-                      className="bg-gradient-to-r from-purple-500 to-indigo-500 h-2 rounded-full transition-all"
-                      style={{ width: `${Math.min((score / 300) * 100, 100)}%` }}
-                    />
+                    <div className="bg-gradient-to-r from-purple-500 to-indigo-500 h-2 rounded-full transition-all" style={{ width: `${Math.min((score / 300) * 100, 100)}%` }} />
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Resolved alerts history */}
+            {/* Resolved alerts */}
             {alerts.filter(a => a.resolved).length > 0 && (
               <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
                 <p className="font-bold text-gray-800 mb-3">✅ Resolved alerts</p>
@@ -264,7 +225,9 @@ export default function ParentDashboard() {
                     <div key={i} className="flex items-center gap-2 text-sm text-gray-500">
                       <span>{ALERT_CONFIG[alert.level].emoji}</span>
                       <span>{ALERT_CONFIG[alert.level].label}</span>
-                      <span className="ml-auto text-xs">{new Date(alert.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                      <span className="ml-auto text-xs">
+                        {alert.created_at ? new Date(alert.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -286,14 +249,13 @@ export default function ParentDashboard() {
                 <p className="text-gray-400 text-sm mt-2">No conversations yet today</p>
               </div>
             ) : (
-              <div className="divide-y divide-gray-50 max-h-[60vh] overflow-y-auto">
-                {todayMessages.map((msg, i) => (
+              <div className="divide-y divide-gray-50 max-h-96 overflow-y-auto">
+                {todayMessages.map((msg: any, i: number) => (
                   <div key={i} className={`p-4 flex gap-3 ${msg.role === 'assistant' ? 'bg-purple-50/50' : ''}`}>
                     <span className="text-lg flex-shrink-0">{msg.role === 'assistant' ? '🌱' : '🧒'}</span>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs text-gray-400 mb-1">
-                        {msg.role === 'assistant' ? 'Luca' : 'Your child'} ·{' '}
-                        {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {msg.role === 'assistant' ? 'Luca' : 'Your child'} · {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </p>
                       <p className="text-sm text-gray-700 break-words">{msg.content}</p>
                     </div>
@@ -326,25 +288,18 @@ export default function ParentDashboard() {
                     </div>
                     <button
                       onClick={() => toggleSetting(item.key as keyof typeof settings)}
-                      className={`w-12 h-6 rounded-full transition-all relative flex-shrink-0 ${
-                        settings[item.key as keyof typeof settings] ? 'bg-purple-600' : 'bg-gray-200'
-                      }`}
+                      className={`w-12 h-6 rounded-full transition-all relative flex-shrink-0 ${settings[item.key as keyof typeof settings] ? 'bg-purple-600' : 'bg-gray-200'}`}
                     >
-                      <div className={`w-5 h-5 bg-white rounded-full absolute top-0.5 transition-all shadow ${
-                        settings[item.key as keyof typeof settings] ? 'left-6' : 'left-0.5'
-                      }`} />
+                      <div className={`w-5 h-5 bg-white rounded-full absolute top-0.5 transition-all shadow ${settings[item.key as keyof typeof settings] ? 'left-6' : 'left-0.5'}`} />
                     </button>
                   </div>
                 ))}
               </div>
             </div>
-
             <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
               <div className="flex justify-between items-center mb-3">
                 <p className="font-bold text-gray-800">⏱️ Daily screen limit</p>
-                <span className="bg-purple-100 text-purple-700 font-bold text-sm px-3 py-1 rounded-full">
-                  {settings.dailyLimit} min
-                </span>
+                <span className="bg-purple-100 text-purple-700 font-bold text-sm px-3 py-1 rounded-full">{settings.dailyLimit} min</span>
               </div>
               <input
                 type="range" min={15} max={120} step={15}
@@ -373,41 +328,32 @@ export default function ParentDashboard() {
               <div className="space-y-3 text-sm text-gray-600">
                 <div className="bg-purple-50 rounded-xl p-3">
                   <p className="font-semibold text-purple-700 mb-1">🧠 Learning</p>
-                  <p>
-                    {messages.filter(m => m.role === 'user').length > 0
-                      ? `Your child had ${messages.filter(m => m.role === 'user').length} conversations with Luca. Homework hint mode is active — no direct answers were given.`
-                      : 'No learning sessions yet this week.'}
-                  </p>
+                  <p>{messages.filter((m: any) => m.role === 'user').length > 0
+                    ? `Your child had ${messages.filter((m: any) => m.role === 'user').length} conversations with Luca. Homework hint mode is active — no direct answers given.`
+                    : 'No learning sessions yet this week.'}</p>
                 </div>
                 <div className="bg-blue-50 rounded-xl p-3">
                   <p className="font-semibold text-blue-700 mb-1">💙 Emotional wellbeing</p>
-                  <p>
-                    {moods.length > 0
-                      ? `${moods.length} mood check-ins recorded. Last mood: ${lastMood?.mood || 'unknown'}. Luca has been actively supporting emotional health.`
-                      : 'No mood check-ins yet. Encourage your child to open Luca daily!'}
-                  </p>
+                  <p>{moods.length > 0
+                    ? `${moods.length} mood check-ins recorded. Last mood: ${lastMood?.mood || 'unknown'}. Luca has been actively supporting emotional health.`
+                    : 'No mood check-ins yet. Encourage your child to open Luca daily!'}</p>
                 </div>
                 <div className="bg-green-50 rounded-xl p-3">
                   <p className="font-semibold text-green-700 mb-1">🌍 Real world activity</p>
-                  <p>
-                    {completedMissions > 0
-                      ? `${completedMissions} real-world missions completed! Current score: ${score} points. Keep encouraging offline activities!`
-                      : 'No missions completed yet. Check the missions tab with your child!'}
-                  </p>
+                  <p>{completedMissions > 0
+                    ? `${completedMissions} real-world missions completed! Current score: ${score} points. Keep encouraging offline activities!`
+                    : 'No missions completed yet. Check the missions tab with your child!'}</p>
                 </div>
                 <div className="bg-orange-50 rounded-xl p-3">
                   <p className="font-semibold text-orange-700 mb-1">⚠️ Safety & alerts</p>
-                  <p>
-                    {alerts.length > 0
-                      ? `${alerts.length} alert(s) detected this week. ${alerts.filter(a => a.resolved).length} resolved. Content filter is ${settings.contentFilter ? 'active' : 'inactive'}.`
-                      : `No safety alerts this week. All content filters are ${settings.contentFilter ? 'active' : 'inactive'} ✅`}
-                  </p>
+                  <p>{alerts.length > 0
+                    ? `${alerts.length} alert(s) detected. ${alerts.filter(a => a.resolved).length} resolved. Content filter is ${settings.contentFilter ? 'active' : 'inactive'}.`
+                    : `No safety alerts. All content filters are ${settings.contentFilter ? 'active' : 'inactive'} ✅`}</p>
                 </div>
               </div>
             </div>
           </div>
         )}
-
       </div>
     </div>
   );

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.80.0",
+    "@supabase/supabase-js": "^2.100.1",
     "anthropic": "^0.0.0",
     "browser-notification": "^3.0.0",
     "firebase": "^12.11.0",

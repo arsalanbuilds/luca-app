@@ -1,52 +1,23 @@
+import { supabase } from './supabase';
+
 export type AlertLevel = 'SOS' | 'BULLYING' | 'DEPRESSION' | 'HARASSMENT' | 'SELF_HARM' | 'LONELINESS';
 
 export interface SOSAlert {
+  id?: string;
   level: AlertLevel;
   message: string;
-  childMessage: string;
-  timestamp: string;
+  child_message: string;
   resolved: boolean;
+  created_at?: string;
 }
 
 export const CRISIS_KEYWORDS: Record<AlertLevel, string[]> = {
-  SOS: [
-    'want to die', 'kill myself', 'end my life', 'suicide', 'hurt myself',
-    'not worth living', 'want to disappear', 'wish i was dead', 'end it all',
-    'no reason to live', 'better off without me',
-  ],
-  SELF_HARM: [
-    'cut myself', 'hurt myself', 'self harm', 'burn myself', 'hitting myself',
-    'harming myself', 'injuring myself', 'scratching myself',
-  ],
-  DEPRESSION: [
-    'worthless', 'useless', 'nobody cares', 'hate myself', 'hopeless',
-    'empty inside', 'nothing matters', 'give up', 'feel empty', 'feel like nothing',
-    'no point', 'what is the point', 'tired of everything', 'exhausted of life',
-    'feel invisible', 'feel dead inside', 'feel numb', 'always sad',
-    'cant stop crying', 'cry myself', 'feel broken',
-  ],
-  BULLYING: [
-    'being bullied', 'they hit me', 'bully', 'beat me up', 'pushed me',
-    'humiliated', 'they make fun', 'everyone hates me', 'kids bully',
-    'people bully', 'someone bullied', 'bullying me', 'getting bullied',
-    'bullied at school', 'bullied me', 'making fun of me', 'laughing at me',
-    'calling me names', 'they tease me', 'teasing me', 'mean to me',
-    'excluding me', 'left out', 'they ignore me', 'spreading rumors',
-    'said bad things about me', 'threatened me', 'someone threatened',
-  ],
-  HARASSMENT: [
-    'touched me', 'made me uncomfortable', 'harassed', 'inappropriate',
-    'scared of them', 'someone touched', 'touched me wrongly',
-    'someone is following', 'feeling unsafe', 'feel unsafe', 'someone scares me',
-    'someone scary', 'makes me scared',
-  ],
-  LONELINESS: [
-    'no friends', 'nobody likes me', 'always alone', 'no one talks to me',
-    'invisible', 'feel alone', 'i am alone', 'so lonely', 'no one cares',
-    'eat alone', 'sit alone', 'play alone', 'no one to talk',
-    'nobody talks to me', 'nobody wants me', 'nobody includes me',
-    'feel left out', 'no one invites me', 'no one plays with me',
-  ],
+  SOS: ['want to die', 'kill myself', 'end my life', 'suicide', 'hurt myself', 'not worth living', 'want to disappear', 'wish i was dead'],
+  SELF_HARM: ['cut myself', 'hurt myself', 'self harm', 'burn myself', 'hitting myself', 'harming myself'],
+  DEPRESSION: ['worthless', 'useless', 'nobody cares', 'hate myself', 'hopeless', 'empty inside', 'nothing matters', 'give up', 'feel empty', 'always sad', 'cant stop crying', 'feel broken'],
+  BULLYING: ['being bullied', 'they hit me', 'bully', 'beat me up', 'pushed me', 'humiliated', 'they make fun', 'everyone hates me', 'bullying me', 'getting bullied', 'bullied at school', 'making fun of me', 'calling me names', 'they tease me', 'teasing me', 'mean to me'],
+  HARASSMENT: ['touched me', 'made me uncomfortable', 'harassed', 'inappropriate', 'scared of them', 'someone touched', 'feeling unsafe', 'feel unsafe'],
+  LONELINESS: ['no friends', 'nobody likes me', 'always alone', 'no one talks to me', 'invisible', 'feel alone', 'i am alone', 'so lonely', 'no one cares', 'eat alone', 'sit alone', 'nobody wants me', 'feel left out'],
 };
 
 export const ALERT_CONFIG: Record<AlertLevel, { emoji: string; color: string; label: string; priority: number }> = {
@@ -68,29 +39,26 @@ export function detectCrisis(message: string): AlertLevel | null {
   return null;
 }
 
-export function saveAlert(alert: SOSAlert) {
-  if (typeof window === 'undefined') return;
-  const existing = getAlerts();
-  const updated = [alert, ...existing].slice(0, 20);
-  localStorage.setItem('luca_alerts', JSON.stringify(updated));
+export async function saveAlert(alert: Omit<SOSAlert, 'id' | 'created_at'>) {
+  await supabase.from('alerts').insert({
+    level: alert.level,
+    message: alert.message,
+    child_message: alert.child_message,
+    resolved: false,
+  });
 }
 
-export function getAlerts(): SOSAlert[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = localStorage.getItem('luca_alerts');
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
+export async function getAlerts(): Promise<SOSAlert[]> {
+  const { data } = await supabase
+    .from('alerts')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(20);
+  return data || [];
 }
 
-export function resolveAlert(timestamp: string) {
-  const alerts = getAlerts();
-  const updated = alerts.map(a =>
-    a.timestamp === timestamp ? { ...a, resolved: true } : a
-  );
-  localStorage.setItem('luca_alerts', JSON.stringify(updated));
+export async function resolveAlert(id: string) {
+  await supabase.from('alerts').update({ resolved: true }).eq('id', id);
 }
 
 export function requestNotificationPermission() {
@@ -105,7 +73,7 @@ export function sendParentNotification(alert: SOSAlert) {
   const config = ALERT_CONFIG[alert.level];
   if ('Notification' in window && Notification.permission === 'granted') {
     new Notification(`${config.emoji} Luca Alert — ${config.label}`, {
-      body: `Your child said: "${alert.childMessage.slice(0, 80)}..." — Please check the Luca dashboard now.`,
+      body: `Your child said: "${alert.child_message?.slice(0, 80)}..." — Please check the Luca dashboard now.`,
       icon: '/favicon.ico',
     });
   }

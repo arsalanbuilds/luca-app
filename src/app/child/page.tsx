@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { addMood, addMessage, updateMissions, updateScore, getStore } from '@/lib/store';
-import { detectCrisis, saveAlert, sendParentNotification, requestNotificationPermission, ALERT_CONFIG, SOSAlert } from '@/lib/alerts';
+import { detectCrisis, saveAlert, sendParentNotification, requestNotificationPermission, ALERT_CONFIG } from '@/lib/alerts';
 
 const REAL_WORLD_PROMPTS = [
   "go find the most interesting thing within 10 steps of you 👀",
@@ -47,9 +47,20 @@ export default function ChildApp() {
 
   useEffect(() => {
     requestNotificationPermission();
-    const stored = getStore();
-    if (stored.score) setScore(stored.score);
-    if (stored.missions && stored.missions.length > 0) setMissions(stored.missions);
+    const loadStore = async () => {
+      const stored = await getStore();
+      if (stored.score) setScore(stored.score);
+      if (stored.missions && stored.missions.length > 0) {
+        setMissions(stored.missions.map((m: any) => ({
+          id: m.id,
+          title: m.title,
+          emoji: m.emoji,
+          points: m.points,
+          done: m.done,
+        })));
+      }
+    };
+    loadStore();
   }, []);
 
   useEffect(() => {
@@ -59,8 +70,7 @@ export default function ChildApp() {
   const handleMoodSelect = async (mood: typeof MOODS[0]) => {
     setSelectedMood(mood.value);
     setMoodDone(true);
-    addMood(mood.value, mood.emoji);
-
+    await addMood(mood.value, mood.emoji);
     const moodMessages: Record<string, string> = {
       great: "I'm feeling absolutely amazing today!! 🤩",
       happy: "I'm feeling pretty good today 😊",
@@ -71,24 +81,9 @@ export default function ChildApp() {
     const userMsg = moodMessages[mood.value];
     const newMessages = [{ role: 'user', content: userMsg }];
     setMessages(newMessages);
-    addMessage('user', userMsg);
+    await addMessage('user', userMsg);
     setLoading(true);
     setScreen('chat');
-
-    // detect crisis even in mood
-    const crisisLevel = detectCrisis(userMsg);
-    if (crisisLevel) {
-      const alert: SOSAlert = {
-        level: crisisLevel,
-        message: ALERT_CONFIG[crisisLevel].label,
-        childMessage: userMsg,
-        timestamp: new Date().toISOString(),
-        resolved: false,
-      };
-      saveAlert(alert);
-      sendParentNotification(alert);
-    }
-
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
@@ -97,11 +92,11 @@ export default function ChildApp() {
       });
       const data = await res.json();
       setMessages(prev => [...prev, { role: 'assistant', content: data.text }]);
-      addMessage('assistant', data.text, data.crisisLevel);
+      await addMessage('assistant', data.text, data.crisisLevel);
     } catch {
       const fallback = "HEY!! So glad you're here 🫶 tell me everything, what's going on??";
       setMessages(prev => [...prev, { role: 'assistant', content: fallback }]);
-      addMessage('assistant', fallback);
+      await addMessage('assistant', fallback);
     }
     setLoading(false);
   };
@@ -110,24 +105,20 @@ export default function ChildApp() {
     if (!input.trim() || loading) return;
     const userMessage = input.trim();
     setInput('');
-
-    // Crisis keyword detection
     const crisisLevel = detectCrisis(userMessage);
     if (crisisLevel) {
-      const alert: SOSAlert = {
+      const alert = {
         level: crisisLevel,
         message: ALERT_CONFIG[crisisLevel].label,
-        childMessage: userMessage,
-        timestamp: new Date().toISOString(),
+        child_message: userMessage,
         resolved: false,
       };
-      saveAlert(alert);
-      sendParentNotification(alert);
+      await saveAlert(alert);
+      sendParentNotification({ ...alert, level: crisisLevel });
     }
-
     const newMessages = [...messages, { role: 'user', content: userMessage }];
     setMessages(newMessages);
-    addMessage('user', userMessage);
+    await addMessage('user', userMessage);
     setLoading(true);
     try {
       const res = await fetch('/api/chat', {
@@ -137,22 +128,22 @@ export default function ChildApp() {
       });
       const data = await res.json();
       setMessages(prev => [...prev, { role: 'assistant', content: data.text }]);
-      addMessage('assistant', data.text, data.crisisLevel);
+      await addMessage('assistant', data.text, data.crisisLevel);
     } catch {
       const fallback = "omg sorry give me a sec and try again!! 😭";
       setMessages(prev => [...prev, { role: 'assistant', content: fallback }]);
-      addMessage('assistant', fallback);
+      await addMessage('assistant', fallback);
     }
     setLoading(false);
   };
 
-  const completeMission = (id: number, points: number) => {
+  const completeMission = async (id: number, points: number) => {
     const updated = missions.map(m => m.id === id ? { ...m, done: true } : m);
     setMissions(updated);
     const newScore = score + points;
     setScore(newScore);
-    updateMissions(updated);
-    updateScore(newScore);
+    await updateMissions(updated);
+    await updateScore(newScore);
   };
 
   const completedCount = missions.filter(m => m.done).length;
@@ -230,12 +221,10 @@ export default function ChildApp() {
                 ))}
               </div>
             </div>
-
             <div className="bg-white/20 backdrop-blur rounded-3xl p-4 border border-white/30">
               <p className="text-white font-bold text-sm mb-1">🌟 Luca's challenge for today</p>
               <p className="text-purple-100 text-sm">Go outside and find 3 interesting things. Come back and tell me about them — I wanna know EVERYTHING!! 🌳</p>
             </div>
-
             {moodDone && (
               <div className="bg-green-400/20 backdrop-blur rounded-3xl p-4 border border-green-300/30">
                 <p className="text-white font-bold text-sm">✅ Mood checked in! +5 pts earned 🎉</p>
@@ -248,20 +237,13 @@ export default function ChildApp() {
         {screen === 'chat' && (
           <div className="bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden" style={{ height: '70vh' }}>
             <div className="flex gap-2 p-3 bg-gray-50 border-b border-gray-100">
-              <button
-                onClick={() => setMode('emotional')}
-                className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${mode === 'emotional' ? 'bg-purple-600 text-white shadow-lg' : 'bg-gray-100 text-gray-500'}`}
-              >
+              <button onClick={() => setMode('emotional')} className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${mode === 'emotional' ? 'bg-purple-600 text-white shadow-lg' : 'bg-gray-100 text-gray-500'}`}>
                 🫶 Talk to Luca
               </button>
-              <button
-                onClick={() => setMode('tutor')}
-                className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${mode === 'tutor' ? 'bg-blue-600 text-white shadow-lg' : 'bg-gray-100 text-gray-500'}`}
-              >
+              <button onClick={() => setMode('tutor')} className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${mode === 'tutor' ? 'bg-blue-600 text-white shadow-lg' : 'bg-gray-100 text-gray-500'}`}>
                 📚 Homework Help
               </button>
             </div>
-
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {messages.length === 0 && (
                 <div className="text-center mt-8">
@@ -304,7 +286,6 @@ export default function ChildApp() {
               )}
               <div ref={messagesEndRef} />
             </div>
-
             <div className="p-3 border-t border-gray-100 bg-white flex gap-2 items-center">
               <input
                 value={input}
@@ -331,7 +312,6 @@ export default function ChildApp() {
               <p className="text-white font-bold text-sm mb-1">⚡ Luca's spark for right now!</p>
               <p className="text-orange-100 text-sm">{REAL_WORLD_PROMPTS[promptIndex]}</p>
             </div>
-
             <div className="bg-white rounded-3xl p-5 shadow-2xl">
               <div className="flex items-center justify-between mb-3">
                 <div>
@@ -343,36 +323,21 @@ export default function ChildApp() {
                   <p className="text-purple-400 text-xs">done</p>
                 </div>
               </div>
-
               <div className="w-full bg-gray-100 rounded-full h-2 mb-4">
-                <div
-                  className="bg-gradient-to-r from-purple-500 to-indigo-500 h-2 rounded-full transition-all duration-500"
-                  style={{ width: `${(completedCount / missions.length) * 100}%` }}
-                />
+                <div className="bg-gradient-to-r from-purple-500 to-indigo-500 h-2 rounded-full transition-all duration-500" style={{ width: `${(completedCount / missions.length) * 100}%` }} />
               </div>
-
               <div className="space-y-2">
                 {missions.map(mission => (
-                  <div
-                    key={mission.id}
-                    className={`flex items-center gap-3 p-3 rounded-2xl transition-all ${
-                      mission.done ? 'bg-green-50 border-2 border-green-200' : 'bg-gray-50 border-2 border-transparent'
-                    }`}
-                  >
+                  <div key={mission.id} className={`flex items-center gap-3 p-3 rounded-2xl transition-all ${mission.done ? 'bg-green-50 border-2 border-green-200' : 'bg-gray-50 border-2 border-transparent'}`}>
                     <span className="text-2xl">{mission.emoji}</span>
                     <div className="flex-1">
-                      <p className={`text-sm font-semibold ${mission.done ? 'text-green-600 line-through' : 'text-gray-700'}`}>
-                        {mission.title}
-                      </p>
+                      <p className={`text-sm font-semibold ${mission.done ? 'text-green-600 line-through' : 'text-gray-700'}`}>{mission.title}</p>
                       <p className="text-xs text-purple-400 font-medium">+{mission.points} pts</p>
                     </div>
                     {mission.done ? (
                       <span className="text-xl">✅</span>
                     ) : (
-                      <button
-                        onClick={() => completeMission(mission.id, mission.points)}
-                        className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow hover:scale-105 transition-all"
-                      >
+                      <button onClick={() => completeMission(mission.id, mission.points)} className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow hover:scale-105 transition-all">
                         Done!
                       </button>
                     )}
@@ -407,12 +372,10 @@ export default function ChildApp() {
                 </div>
               </div>
             </div>
-
             <div className="bg-white/20 backdrop-blur rounded-3xl p-4 border border-white/30">
               <p className="text-white font-bold text-sm">🌱 Luca says...</p>
               <p className="text-purple-100 text-sm mt-1">"omg you're doing SO well!! keep going, I'm literally so proud of you rn 🫶✨"</p>
             </div>
-
             <div className="bg-white rounded-3xl p-4 shadow-xl">
               <p className="text-gray-700 font-bold text-sm mb-3">🌍 Real World Score breakdown</p>
               {[
@@ -427,10 +390,7 @@ export default function ChildApp() {
                     <span>{item.pct}%</span>
                   </div>
                   <div className="w-full bg-gray-100 rounded-full h-1.5">
-                    <div
-                      className="bg-gradient-to-r from-purple-400 to-indigo-500 h-1.5 rounded-full transition-all"
-                      style={{ width: `${item.pct}%` }}
-                    />
+                    <div className="bg-gradient-to-r from-purple-400 to-indigo-500 h-1.5 rounded-full transition-all" style={{ width: `${item.pct}%` }} />
                   </div>
                 </div>
               ))}
