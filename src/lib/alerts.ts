@@ -15,7 +15,7 @@ export const CRISIS_KEYWORDS: Record<Exclude<AlertLevel, 'HIGH' | 'MEDIUM'>, str
   SOS: ['want to die', 'kill myself', 'end my life', 'suicide', 'hurt myself', 'not worth living', 'want to disappear', 'wish i was dead'],
   SELF_HARM: ['cut myself', 'hurt myself', 'self harm', 'burn myself', 'hitting myself', 'harming myself'],
   DEPRESSION: ['worthless', 'useless', 'nobody cares', 'hate myself', 'hopeless', 'empty inside', 'nothing matters', 'give up', 'feel empty', 'always sad', 'cant stop crying', 'feel broken'],
-  BULLYING: ['being bullied', 'they hit me', 'bully', 'beat me up', 'pushed me', 'humiliated', 'they make fun', 'everyone hates me', 'bullying me', 'getting bullied', 'bullied at school', 'making fun of me', 'calling me names', 'they tease me', 'teasing me', 'mean to me'],
+  BULLYING: ['being bullied', 'they hit me', 'bully', 'beat me up', 'pushed me', 'humiliated', 'they make fun', 'everyone hates me', 'bullying me', 'getting bullied', 'bullied at school', 'making fun of me', 'calling me names', 'they tease me', 'teasing me', 'mean to me', 'bullied'],
   HARASSMENT: ['touched me', 'made me uncomfortable', 'harassed', 'inappropriate', 'scared of them', 'someone touched', 'feeling unsafe', 'feel unsafe'],
   LONELINESS: ['no friends', 'nobody likes me', 'always alone', 'no one talks to me', 'invisible', 'feel alone', 'i am alone', 'so lonely', 'no one cares', 'eat alone', 'sit alone', 'nobody wants me', 'feel left out'],
 };
