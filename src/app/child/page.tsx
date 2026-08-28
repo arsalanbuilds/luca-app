@@ -90,10 +90,13 @@ export default function ChildApp() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: newMessages, mode: 'emotional', sessionMinutes }),
       });
+      if (!res.ok) throw new Error("HTTP error " + res.status);
       const data = await res.json();
+      if (!data || data.text === undefined) throw new Error("Invalid response content");
       setMessages(prev => [...prev, { role: 'assistant', content: data.text }]);
       await addMessage('assistant', data.text, data.crisisLevel);
-    } catch {
+    } catch (e) {
+      console.error("Fetch failed in handleMoodSelect, falling back:", e);
       const fallback = "HEY!! So glad you're here 🫶 tell me everything, what's going on??";
       setMessages(prev => [...prev, { role: 'assistant', content: fallback }]);
       await addMessage('assistant', fallback);
@@ -126,10 +129,13 @@ export default function ChildApp() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: newMessages, mode, sessionMinutes }),
       });
+      if (!res.ok) throw new Error("HTTP error " + res.status);
       const data = await res.json();
+      if (!data || data.text === undefined) throw new Error("Invalid response content");
       setMessages(prev => [...prev, { role: 'assistant', content: data.text }]);
       await addMessage('assistant', data.text, data.crisisLevel);
-    } catch {
+    } catch (e) {
+      console.error("Fetch failed in sendMessage, falling back:", e);
       const fallback = "omg sorry give me a sec and try again!! 😭";
       setMessages(prev => [...prev, { role: 'assistant', content: fallback }]);
       await addMessage('assistant', fallback);
