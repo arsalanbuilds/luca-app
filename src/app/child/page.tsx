@@ -107,7 +107,7 @@ export default function ChildApp() {
     } catch (e) {
       console.error("Fetch failed in handleMoodSelect, falling back:", e);
       setUsingSimpleReplies(true);
-      const fallback = "HEY!! So glad you're here 🫶 tell me everything, what's going on??";
+      const fallback = "Hi! How are you feeling today?";
       setMessages(prev => [...prev, { role: 'assistant', content: fallback }]);
       await addMessage('assistant', fallback);
     }
@@ -151,7 +151,7 @@ export default function ChildApp() {
     } catch (e) {
       console.error("Fetch failed in sendMessage, falling back:", e);
       setUsingSimpleReplies(true);
-      const fallback = "omg sorry give me a sec and try again!! 😭";
+      const fallback = "Sorry, I couldn't reply just now. Please try again.";
       setMessages(prev => [...prev, { role: 'assistant', content: fallback }]);
       await addMessage('assistant', fallback);
     }
