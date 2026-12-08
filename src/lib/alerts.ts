@@ -105,7 +105,7 @@ export async function resolveAlert(id: string) {
 
   if (typeof window !== 'undefined') {
     const alerts = JSON.parse(localStorage.getItem('luca_alerts') || '[]');
-    const updated = alerts.map((a: any) => a.id === id ? { ...a, resolved: true } : a);
+    const updated = alerts.map((a: SOSAlert) => a.id === id ? { ...a, resolved: true } : a);
     localStorage.setItem('luca_alerts', JSON.stringify(updated));
   }
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { getStore, resolveCrisis } from '@/lib/store';
+import { getStore, type LucaStore } from '@/lib/store';
 import { getAlerts, resolveAlert, SOSAlert, ALERT_CONFIG } from '@/lib/alerts';
 
 const MOOD_EMOJI: Record<string, string> = {
@@ -10,7 +10,7 @@ const MOOD_EMOJI: Record<string, string> = {
 
 export default function ParentDashboard() {
   const [tab, setTab] = useState<'overview' | 'activity' | 'controls' | 'reports'>('overview');
-  const [store, setStore] = useState<any>(null);
+  const [store, setStore] = useState<LucaStore | null>(null);
   const [alerts, setAlerts] = useState<SOSAlert[]>([]);
   const [settings, setSettings] = useState({
     dailyLimit: 60,
@@ -35,12 +35,6 @@ export default function ParentDashboard() {
     return () => clearInterval(interval);
   }, []);
 
-  const handleResolveCrisis = async () => {
-    await resolveCrisis();
-    const storeData = await getStore();
-    setStore(storeData);
-  };
-
   const toggleSetting = (key: keyof typeof settings) => {
     setSettings(prev => ({ ...prev, [key]: !prev[key] }));
   };
@@ -49,14 +43,14 @@ export default function ParentDashboard() {
   const messages = store?.messages || [];
   const missions = store?.missions || [];
   const score = store?.score || 0;
-  const completedMissions = missions.filter((m: any) => m.done).length;
+  const completedMissions = missions.filter((m) => m.done).length;
   const lastMood = moods[0];
   const screenMins = store?.screenMinutes || 12;
 
   const validAlerts = alerts.filter(a => ALERT_CONFIG[a.level as keyof typeof ALERT_CONFIG]);
   const unresolvedAlerts = validAlerts.filter(a => !a.resolved);
 
-  const todayMessages = messages.filter((m: any) => {
+  const todayMessages = messages.filter((m) => {
     const today = new Date().toDateString();
     return new Date(m.created_at).toDateString() === today;
   });
@@ -108,7 +102,7 @@ export default function ParentDashboard() {
                 }`}>{config.label}</p>
                 <p className="text-gray-600 text-sm mt-1">Your child said:</p>
                 <p className="text-gray-800 text-sm italic font-medium mt-0.5 bg-white/60 rounded-xl px-3 py-2">
-                  "{alert.child_message}"
+                  &quot;{alert.child_message}&quot;
                 </p>
                 <p className="text-gray-400 text-xs mt-2">
                   {alert.created_at ? new Date(alert.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now'}
@@ -120,7 +114,7 @@ export default function ParentDashboard() {
                   }}
                   className="mt-3 bg-gray-800 text-white text-xs font-bold px-4 py-2 rounded-xl hover:bg-gray-900 transition-all"
                 >
-                  ✅ I've spoken to my child
+                  ✅ I&#39;ve spoken to my child
                 </button>
               </div>
             </div>
@@ -180,7 +174,7 @@ export default function ParentDashboard() {
                 <p className="text-gray-400 text-sm text-center py-4">No mood check-ins yet — ask your child to open Luca!</p>
               ) : (
                 <div className="flex gap-4 flex-wrap">
-                  {moods.slice(0, 7).map((m: any, i: number) => (
+                  {moods.slice(0, 7).map((m, i) => (
                     <div key={i} className="flex flex-col items-center gap-1">
                       <span className="text-2xl">{MOOD_EMOJI[m.mood] || '😊'}</span>
                       <span className="text-xs text-gray-400">
@@ -192,7 +186,7 @@ export default function ParentDashboard() {
               )}
               {moods.length > 0 && (
                 <div className="mt-3 bg-purple-50 rounded-xl p-3">
-                  <p className="text-purple-700 text-xs font-medium">🌱 Luca's insight</p>
+                  <p className="text-purple-700 text-xs font-medium">🌱 Luca&#39;s insight</p>
                   <p className="text-gray-600 text-xs mt-1">
                     {lastMood?.mood === 'sad' || lastMood?.mood === 'angry'
                       ? "Your child seems to be having a tough time. A hug and some outdoor time could really help right now 🫶"
@@ -247,7 +241,7 @@ export default function ParentDashboard() {
         {tab === 'activity' && (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="p-4 border-b border-gray-100">
-              <p className="font-bold text-gray-800">📋 Today's conversation log</p>
+              <p className="font-bold text-gray-800">📋 Today&#39;s conversation log</p>
               <p className="text-gray-400 text-xs mt-0.5">{todayMessages.length} messages today</p>
             </div>
             {todayMessages.length === 0 ? (
@@ -257,7 +251,7 @@ export default function ParentDashboard() {
               </div>
             ) : (
               <div className="divide-y divide-gray-50 max-h-96 overflow-y-auto">
-                {todayMessages.map((msg: any, i: number) => (
+                {todayMessages.map((msg, i) => (
                   <div key={i} className={`p-4 flex gap-3 ${msg.role === 'assistant' ? 'bg-purple-50/50' : ''}`}>
                     <span className="text-lg flex-shrink-0">{msg.role === 'assistant' ? '🌱' : '🧒'}</span>
                     <div className="flex-1 min-w-0">
@@ -335,8 +329,8 @@ export default function ParentDashboard() {
               <div className="space-y-3 text-sm text-gray-600">
                 <div className="bg-purple-50 rounded-xl p-3">
                   <p className="font-semibold text-purple-700 mb-1">🧠 Learning</p>
-                  <p>{messages.filter((m: any) => m.role === 'user').length > 0
-                    ? `Your child had ${messages.filter((m: any) => m.role === 'user').length} conversations with Luca. Homework hint mode is active — no direct answers given.`
+                  <p>{messages.filter((m) => m.role === 'user').length > 0
+                    ? `Your child had ${messages.filter((m) => m.role === 'user').length} conversations with Luca. Homework hint mode is active — no direct answers given.`
                     : 'No learning sessions yet this week.'}</p>
                 </div>
                 <div className="bg-blue-50 rounded-xl p-3">

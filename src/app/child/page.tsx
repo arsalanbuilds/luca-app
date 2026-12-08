@@ -42,7 +42,7 @@ export default function ChildApp() {
   const [missions, setMissions] = useState(INITIAL_MISSIONS);
   const [sessionMinutes] = useState(12);
   const [moodDone, setMoodDone] = useState(false);
-  const [promptIndex] = useState(Math.floor(Math.random() * REAL_WORLD_PROMPTS.length));
+  const [promptIndex] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -51,7 +51,7 @@ export default function ChildApp() {
       const stored = await getStore();
       if (stored.score) setScore(stored.score);
       if (stored.missions && stored.missions.length > 0) {
-        setMissions(stored.missions.map((m: any) => ({
+        setMissions(stored.missions.map((m) => ({
           id: m.id,
           title: m.title,
           emoji: m.emoji,
@@ -228,7 +228,7 @@ export default function ChildApp() {
               </div>
             </div>
             <div className="bg-white/20 backdrop-blur rounded-3xl p-4 border border-white/30">
-              <p className="text-white font-bold text-sm mb-1">🌟 Luca's challenge for today</p>
+              <p className="text-white font-bold text-sm mb-1">🌟 Luca&#39;s challenge for today</p>
               <p className="text-purple-100 text-sm">Go outside and find 3 interesting things. Come back and tell me about them — I wanna know EVERYTHING!! 🌳</p>
             </div>
             {moodDone && (
@@ -256,7 +256,7 @@ export default function ChildApp() {
                   <div className="w-16 h-16 bg-gradient-to-br from-purple-400 to-indigo-500 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg">
                     <span className="text-3xl">🌱</span>
                   </div>
-                  <p className="text-gray-700 font-bold">heyyy!! I'm Luca 🫶</p>
+                  <p className="text-gray-700 font-bold">heyyy!! I&#39;m Luca 🫶</p>
                   <p className="text-gray-400 text-sm mt-1">your actual best friend.<br />tell me anything!!</p>
                 </div>
               )}
@@ -315,7 +315,7 @@ export default function ChildApp() {
         {screen === 'missions' && (
           <div className="space-y-3">
             <div className="bg-gradient-to-r from-orange-400 to-pink-500 rounded-3xl p-4 shadow-xl">
-              <p className="text-white font-bold text-sm mb-1">⚡ Luca's spark for right now!</p>
+              <p className="text-white font-bold text-sm mb-1">⚡ Luca&#39;s spark for right now!</p>
               <p className="text-orange-100 text-sm">{REAL_WORLD_PROMPTS[promptIndex]}</p>
             </div>
             <div className="bg-white rounded-3xl p-5 shadow-2xl">
@@ -380,7 +380,7 @@ export default function ChildApp() {
             </div>
             <div className="bg-white/20 backdrop-blur rounded-3xl p-4 border border-white/30">
               <p className="text-white font-bold text-sm">🌱 Luca says...</p>
-              <p className="text-purple-100 text-sm mt-1">"omg you're doing SO well!! keep going, I'm literally so proud of you rn 🫶✨"</p>
+              <p className="text-purple-100 text-sm mt-1">&quot;omg you&#39;re doing SO well!! keep going, I&#39;m literally so proud of you rn 🫶✨&quot;</p>
             </div>
             <div className="bg-white rounded-3xl p-4 shadow-xl">
               <p className="text-gray-700 font-bold text-sm mb-3">🌍 Real World Score breakdown</p>
