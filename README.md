@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<p align="center"><img src="public/luca-icon.png" alt="Luca mascot" width="112" /></p>
 
-## Getting Started
+<h1 align="center">Luca</h1>
+<p align="center"><strong>A little space for big feelings.</strong></p>
+<p align="center">A prototype that brings mood check-ins, supportive conversation, and real-world activities together in a playful interface for children and their families.</p>
+<p align="center"><a href="https://luca-app.vercel.app/">Explore the live demo</a> · <a href="#getting-started">Run locally</a> · <a href="#current-scope">Current scope</a></p>
 
-First, run the development server:
+---
+
+## Explore Luca
+
+Choose **Child** or **Parent** on the welcome screen. The child experience opens with a mood check-in and uses a mobile-style layout; the parent dashboard shows the information available to this prototype.
+
+- **Mood check-ins:** choose a feeling and start a conversation.
+- **Chat and homework help:** talk with Luca or ask for a hint in homework mode. Groq powers responses when configured; a simple fallback is used if it is unavailable.
+- **Little missions:** complete suggested offline activities and collect points.
+- **Parent dashboard:** view recorded moods, recent activity, missions, and available alerts.
+
+## Current scope
+
+Luca is an **early prototype** for exploring the experience, not a production service. It does not have account authentication or separate family profiles. The parent view is accessible without a login. Screen-time limits, content controls, and parent notification settings are not active; the dashboard marks them as coming soon.
+
+Messages and mood check-ins may be sensitive. The app can store prototype data in browser local storage or in a configured Supabase project; the current data model does not isolate individual families. Do not enter real personal or sensitive information in a shared demo. Alert detection is experimental and can miss or misclassify concerns; it is not a substitute for a trusted adult, professional support, or emergency services.
+
+## Built with
+
+- [Next.js](https://nextjs.org/) and React with TypeScript
+- [Tailwind CSS](https://tailwindcss.com/) and Lucide icons
+- [Groq](https://groq.com/) for conversational responses
+- [Supabase](https://supabase.com/) or browser local storage for prototype data
+
+## Getting started
+
+**Requirements:** Node.js 22 and npm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/arsalanbuilds/luca-app.git
+cd luca-app
+npm ci
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Copy the example configuration to `.env.local` and fill in the services you want to use:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cp .env.example .env.local
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+On Windows PowerShell, use `Copy-Item .env.example .env.local` instead of `cp`. Open [http://localhost:3000](http://localhost:3000).
 
-## Learn More
+| Variable | Purpose |
+| --- | --- |
+| `GROQ_API_KEY` | Server-side Groq key. Without it, Luca uses simple fallback replies. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Optional Supabase project URL. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Optional Supabase publishable/anonymous key. |
 
-To learn more about Next.js, take a look at the following resources:
+Without both Supabase variables, Luca uses browser local storage. Using Supabase requires compatible `moods`, `messages`, `missions`, `score`, and `alerts` tables and appropriate access policies. A database schema is not yet included in this repository, so configuring the variables alone does not provision storage. Never put a service-role key in a `NEXT_PUBLIC_` variable or commit secrets.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Checks
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run lint
+npm test
+npm run build
+```
 
-## Deploy on Vercel
+The formatting tests check that generated responses lose unwanted presentation markers while retaining mathematical symbols.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Project structure
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`src/app` contains the welcome page, child experience, parent dashboard, and API routes. `src/lib` contains prompts, response formatting, storage, and alert logic. The mascot and other visual assets live in `public`.
