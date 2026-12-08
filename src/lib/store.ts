@@ -111,7 +111,7 @@ export async function getStore(): Promise<LucaStore> {
     try {
       const [moods, messages, missions, score] = await Promise.all([
         supabase.from('moods').select('*').order('created_at', { ascending: false }).limit(7),
-        supabase.from('messages').select('*').order('created_at', { ascending: true }).limit(50),
+        supabase.from('messages').select('*').order('created_at', { ascending: false }).limit(50),
         supabase.from('missions').select('*').order('id'),
         supabase.from('score').select('*').single(),
       ]);
@@ -119,9 +119,9 @@ export async function getStore(): Promise<LucaStore> {
       if (!moods.error && !messages.error && !missions.error) {
         return {
           moods: moods.data || [],
-          messages: messages.data || [],
+          messages: (messages.data || []).reverse(),
           missions: missions.data || [],
-          score: score.data?.value || 120,
+          score: score.data?.value ?? 120,
           screenMinutes: 12,
           crisis: null,
         };

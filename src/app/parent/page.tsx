@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { Home, Leaf, Users } from 'lucide-react';
 import { getStore, type LucaStore } from '@/lib/store';
 import { getAlerts, resolveAlert, SOSAlert, ALERT_CONFIG } from '@/lib/alerts';
 
@@ -12,16 +14,6 @@ export default function ParentDashboard() {
   const [tab, setTab] = useState<'overview' | 'activity' | 'controls' | 'reports'>('overview');
   const [store, setStore] = useState<LucaStore | null>(null);
   const [alerts, setAlerts] = useState<SOSAlert[]>([]);
-  const [settings, setSettings] = useState({
-    dailyLimit: 60,
-    breakReminder: true,
-    contentFilter: true,
-    homeworkHintOnly: true,
-    weeklyDigest: true,
-    crisisAlerts: true,
-    bedtimeLock: true,
-    bedtimeHour: 21,
-  });
 
   useEffect(() => {
     const load = async () => {
@@ -35,17 +27,12 @@ export default function ParentDashboard() {
     return () => clearInterval(interval);
   }, []);
 
-  const toggleSetting = (key: keyof typeof settings) => {
-    setSettings(prev => ({ ...prev, [key]: !prev[key] }));
-  };
-
   const moods = store?.moods || [];
   const messages = store?.messages || [];
   const missions = store?.missions || [];
   const score = store?.score || 0;
   const completedMissions = missions.filter((m) => m.done).length;
   const lastMood = moods[0];
-  const screenMins = store?.screenMinutes || 12;
 
   const validAlerts = alerts.filter(a => ALERT_CONFIG[a.level as keyof typeof ALERT_CONFIG]);
   const unresolvedAlerts = validAlerts.filter(a => !a.resolved);
@@ -56,7 +43,12 @@ export default function ParentDashboard() {
   });
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="app-frame parent-frame">
+      <aside className="app-sidebar parent-sidebar" aria-label="Luca navigation">
+        <Link className="sidebar-logo" href="/" aria-label="Luca home"><Leaf size={23}/></Link>
+        <div className="sidebar-icons"><Link href="/" className="sidebar-icon" aria-label="Welcome"><Home size={20}/></Link><span className="sidebar-icon active" aria-label="Parent dashboard"><Users size={20}/></span></div>
+      </aside>
+      <div className="parent-shell min-h-screen">
 
       {/* Header */}
       <div className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between shadow-sm">
@@ -66,7 +58,7 @@ export default function ParentDashboard() {
           </div>
           <div>
             <h1 className="font-bold text-gray-800 text-lg leading-none">Luca Dashboard</h1>
-            <p className="text-gray-400 text-xs">Live parent view — updates every 3s</p>
+            <p className="text-gray-400 text-xs">A little window into their day</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -75,8 +67,8 @@ export default function ParentDashboard() {
               {unresolvedAlerts.length} alert{unresolvedAlerts.length > 1 ? 's' : ''}
             </div>
           )}
-          <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-          <span className="text-green-600 text-xs font-medium">Live</span>
+
+          <Link href="/" className="text-green-700 text-xs font-medium underline underline-offset-2">Change view</Link>
         </div>
       </div>
 
@@ -133,6 +125,7 @@ export default function ParentDashboard() {
           <button
             key={t.key}
             onClick={() => setTab(t.key as typeof tab)}
+            aria-pressed={tab === t.key}
             className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${
               tab === t.key ? 'bg-purple-600 text-white shadow' : 'text-gray-500 hover:text-gray-700'
             }`}
@@ -149,9 +142,9 @@ export default function ParentDashboard() {
           <>
             <div className="grid grid-cols-3 gap-3">
               <div className="bg-blue-50 border border-blue-100 rounded-2xl p-3 text-center">
-                <p className="text-2xl font-bold text-blue-600">{screenMins}m</p>
+                <p className="text-2xl font-bold text-blue-600">—</p>
                 <p className="text-xs font-bold text-gray-700 mt-1">Screen time</p>
-                <p className="text-xs text-gray-400">today</p>
+                <p className="text-xs text-gray-400">coming soon</p>
               </div>
               <div className="bg-purple-50 border border-purple-100 rounded-2xl p-3 text-center">
                 <p className="text-2xl font-bold text-purple-600">{completedMissions}/{missions.length || 7}</p>
@@ -269,48 +262,14 @@ export default function ParentDashboard() {
 
         {/* CONTROLS */}
         {tab === 'controls' && (
-          <div className="space-y-3">
-            <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
-              <p className="font-bold text-gray-800 mb-4">🔒 Parental controls</p>
-              <div className="space-y-4">
-                {[
-                  { key: 'breakReminder', label: 'Break reminders', sub: 'Luca nudges every 20–45 mins', emoji: '⏰' },
-                  { key: 'contentFilter', label: 'Content filter', sub: 'Block inappropriate topics', emoji: '🛡️' },
-                  { key: 'homeworkHintOnly', label: 'Homework hint mode', sub: 'No direct answers, hints only', emoji: '📚' },
-                  { key: 'weeklyDigest', label: 'Weekly digest email', sub: 'Summary every Sunday', emoji: '📧' },
-                  { key: 'crisisAlerts', label: 'Crisis shield alerts', sub: 'Instant alerts if child is distressed', emoji: '🚨' },
-                  { key: 'bedtimeLock', label: 'Bedtime lock', sub: `Locks at ${settings.bedtimeHour}:00 PM`, emoji: '🌙' },
-                ].map(item => (
-                  <div key={item.key} className="flex items-center gap-3">
-                    <span className="text-xl">{item.emoji}</span>
-                    <div className="flex-1">
-                      <p className="text-sm font-semibold text-gray-700">{item.label}</p>
-                      <p className="text-xs text-gray-400">{item.sub}</p>
-                    </div>
-                    <button
-                      onClick={() => toggleSetting(item.key as keyof typeof settings)}
-                      className={`w-12 h-6 rounded-full transition-all relative flex-shrink-0 ${settings[item.key as keyof typeof settings] ? 'bg-purple-600' : 'bg-gray-200'}`}
-                    >
-                      <div className={`w-5 h-5 bg-white rounded-full absolute top-0.5 transition-all shadow ${settings[item.key as keyof typeof settings] ? 'left-6' : 'left-0.5'}`} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
-              <div className="flex justify-between items-center mb-3">
-                <p className="font-bold text-gray-800">⏱️ Daily screen limit</p>
-                <span className="bg-purple-100 text-purple-700 font-bold text-sm px-3 py-1 rounded-full">{settings.dailyLimit} min</span>
-              </div>
-              <input
-                type="range" min={15} max={120} step={15}
-                value={settings.dailyLimit}
-                onChange={e => setSettings(prev => ({ ...prev, dailyLimit: Number(e.target.value) }))}
-                className="w-full accent-purple-600"
-              />
-              <div className="flex justify-between text-xs text-gray-400 mt-1">
-                <span>15 min</span><span>120 min</span>
-              </div>
+          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+            <p className="text-xs font-bold uppercase tracking-widest text-green-700">A little more on the way</p>
+            <h2 className="mt-2 text-xl font-bold text-gray-800">Parental controls</h2>
+            <p className="mt-3 text-sm leading-relaxed text-gray-600">Screen limits, reminders, content controls and parent notifications are planned. They are not active yet.</p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              {['Screen time limits', 'Break reminders', 'Content controls', 'Parent notifications'].map(label => (
+                <div key={label} className="rounded-xl bg-gray-50 p-4 text-sm font-medium text-gray-600">{label}<span className="ml-2 text-xs text-gray-500">Coming soon</span></div>
+              ))}
             </div>
           </div>
         )}
@@ -323,20 +282,20 @@ export default function ParentDashboard() {
                 <span className="text-2xl">📝</span>
                 <div>
                   <p className="font-bold text-gray-800">Weekly digest</p>
-                  <p className="text-gray-400 text-xs">Auto-generated from real activity</p>
+                  <p className="text-gray-400 text-xs">A snapshot of the activity shown here</p>
                 </div>
               </div>
               <div className="space-y-3 text-sm text-gray-600">
                 <div className="bg-purple-50 rounded-xl p-3">
                   <p className="font-semibold text-purple-700 mb-1">🧠 Learning</p>
                   <p>{messages.filter((m) => m.role === 'user').length > 0
-                    ? `Your child had ${messages.filter((m) => m.role === 'user').length} conversations with Luca. Homework hint mode is active — no direct answers given.`
+                    ? `${messages.filter((m) => m.role === 'user').length} messages sent to Luca.`
                     : 'No learning sessions yet this week.'}</p>
                 </div>
                 <div className="bg-blue-50 rounded-xl p-3">
                   <p className="font-semibold text-blue-700 mb-1">💙 Emotional wellbeing</p>
                   <p>{moods.length > 0
-                    ? `${moods.length} mood check-ins recorded. Last mood: ${lastMood?.mood || 'unknown'}. Luca has been actively supporting emotional health.`
+                    ? `${moods.length} mood check-ins recorded. Last mood: ${lastMood?.mood || 'unknown'}.`
                     : 'No mood check-ins yet. Encourage your child to open Luca daily!'}</p>
                 </div>
                 <div className="bg-green-50 rounded-xl p-3">
@@ -348,13 +307,14 @@ export default function ParentDashboard() {
                 <div className="bg-orange-50 rounded-xl p-3">
                   <p className="font-semibold text-orange-700 mb-1">⚠️ Safety & alerts</p>
                   <p>{validAlerts.length > 0
-                    ? `${validAlerts.length} alert(s) detected. ${validAlerts.filter(a => a.resolved).length} resolved. Content filter is ${settings.contentFilter ? 'active' : 'inactive'}.`
-                    : `No safety alerts. All content filters are ${settings.contentFilter ? 'active' : 'inactive'} ✅`}</p>
+                    ? `${validAlerts.length} alert(s) shown. ${validAlerts.filter(a => a.resolved).length} marked resolved.`
+                    : 'No alerts are shown here. Parent notifications are not available yet.'}</p>
                 </div>
               </div>
             </div>
           </div>
         )}
+      </div>
       </div>
     </div>
   );
