@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
           cleanText = rawText.replace('[CRISIS:MEDIUM]', '').trim();
         }
 
-        return NextResponse.json({ text: cleanText, crisisLevel });
+        return NextResponse.json({ text: cleanText, crisisLevel, source: "ai" });
       } catch (groqError) {
         console.error("Groq API call failed, falling back to local mock responder:", groqError);
       }
@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
       responseText = fallbacks[Math.floor(Math.random() * fallbacks.length)];
     }
 
-    return NextResponse.json({ text: responseText, crisisLevel });
+    return NextResponse.json({ text: responseText, crisisLevel, source: "fallback" });
   } catch (err) {
     console.error("Error in chat route:", err);
     return NextResponse.json({ error: 'Something went wrong' }, { status: 500 });
