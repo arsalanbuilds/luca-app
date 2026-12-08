@@ -56,8 +56,12 @@ export async function POST(req: NextRequest) {
 
         return NextResponse.json({ text: cleanText, crisisLevel, source: "ai" });
       } catch (groqError) {
-        console.error("Groq API call failed, falling back to local mock responder:", groqError);
+        // Do not log the request, provider response, or API key: chat may contain sensitive information.
+        const status = groqError instanceof Groq.APIError ? groqError.status : undefined;
+        console.error("Chat provider request failed", { status: status ?? "unavailable" });
       }
+    } else {
+      console.error("Chat provider is not configured: GROQ_API_KEY is missing.");
     }
 
     // Fallback local mock AI responder
