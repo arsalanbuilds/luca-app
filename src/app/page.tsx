@@ -1,70 +1,35 @@
-'use client';
+import Link from 'next/link';
+import { ArrowRight, ArrowUpRight, BookOpen, Heart, Home, Leaf, MessageCircle, Sparkles, Star, Sun, Users } from 'lucide-react';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-
-export default function Home() {
-  const router = useRouter();
-  const [selected, setSelected] = useState<'child' | 'parent' | null>(null);
-
+export default function HomePage() {
   return (
-    <main className="min-h-screen bg-gradient-to-br from-violet-500 via-purple-500 to-indigo-600 flex flex-col items-center justify-center p-6">
-      <div className="mb-8 text-center">
-        <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-2xl">
-          <span className="text-5xl">🌱</span>
+    <main className="app-frame landing-frame">
+      <aside className="app-sidebar" aria-label="Luca navigation">
+        <Link className="sidebar-logo" href="/" aria-label="Luca home"><Leaf size={23} /></Link>
+        <div className="sidebar-icons"><span className="sidebar-icon active"><Home size={20} /></span><Link href="/child" className="sidebar-icon" aria-label="Child space"><MessageCircle size={20} /></Link><Link href="/parent" className="sidebar-icon" aria-label="Parent dashboard"><Users size={20} /></Link></div>
+        <span className="sidebar-sun"><Sun size={20} /></span>
+      </aside>
+      <div className="landing-main">
+        <header className="landing-topbar"><div className="top-brand"><span className="top-logo"><Leaf size={19} /></span><span>luca<span className="top-dot">.</span></span></div><span className="top-tag">A LITTLE SPACE TO GROW</span><Link href="/parent" className="top-parent">Parent view <ArrowUpRight size={15} /></Link></header>
+        <div className="landing-columns">
+          <section className="landing-content">
+            <div className="section-kicker"><span className="sparkle-badge"><Sparkles size={15} /></span> YOUR LITTLE CORNER OF THE WORLD</div>
+            <div className="hero-illustration"><div className="hero-copy"><span className="hero-label">HELLO THERE, FRIEND <Sun size={14} /></span><h1>A little space<br />for big feelings.</h1><p>Check in, get curious, and make room for a little joy today.</p><Link href="/child" className="primary-pill">Come say hello <ArrowRight size={17} /></Link></div></div>
+            <div className="section-heading"><div><span className="section-overline">A LITTLE SOMETHING FOR YOU</span><h2>What feels good today?</h2></div><Link href="/child" className="text-link">Explore Luca <ArrowRight size={15}/></Link></div>
+            <div className="feature-grid">
+              <div className="feature-card feature-mint"><span className="feature-icon"><Heart size={21}/></span><span className="feature-blob blob-mint">☺</span><strong>Check in</strong><small>All feelings welcome</small><span className="feature-arrow"><ArrowUpRight size={15}/></span></div>
+              <div className="feature-card feature-lilac"><span className="feature-icon"><MessageCircle size={21}/></span><span className="feature-blob blob-lilac">✦</span><strong>Have a chat</strong><small>Say what is on your mind</small><span className="feature-arrow"><ArrowUpRight size={15}/></span></div>
+              <div className="feature-card feature-peach"><span className="feature-icon"><Star size={21}/></span><span className="feature-blob blob-peach">✿</span><strong>Little missions</strong><small>Make a little magic</small><span className="feature-arrow"><ArrowUpRight size={15}/></span></div>
+            </div>
+          </section>
+          <aside className="landing-side">
+            <div className="side-intro"><span className="side-avatar"><Leaf size={23}/></span><div><strong>Meet Luca</strong><small>Your friendly space</small></div><span className="side-spark">✳</span></div>
+            <div className="side-block"><div className="side-heading"><h2>Little reminders</h2><span>FOR TODAY</span></div><div className="reminder"><span className="reminder-icon mint"><Sun size={19}/></span><div><strong>Take a little pause</strong><small>One breath at a time</small></div></div><div className="reminder"><span className="reminder-icon yellow"><Sparkles size={19}/></span><div><strong>Celebrate small wins</strong><small>They add up, you know</small></div></div><div className="reminder"><span className="reminder-icon peach"><Heart size={19}/></span><div><strong>Feel what you feel</strong><small>Every feeling is welcome</small></div></div></div>
+            <div className="side-note"><span><BookOpen size={19}/></span><h3>A note for grown-ups</h3><p>See check-ins and explore the parent dashboard.</p><Link href="/parent">Take a look <ArrowRight size={14}/></Link></div>
+            <p className="side-bottom">Made for little moments that matter <span>✳</span></p>
+          </aside>
         </div>
-        <h1 className="text-5xl font-bold text-white mb-2">Luca</h1>
-        <p className="text-purple-100 text-lg">The best friend every child deserves</p>
       </div>
-
-      <div className="flex flex-col sm:flex-row gap-4 w-full max-w-md mb-8">
-        <button
-          onClick={() => setSelected('child')}
-          className={`flex-1 p-6 rounded-2xl border-4 transition-all ${
-            selected === 'child'
-              ? 'bg-white border-yellow-400 scale-105 shadow-2xl'
-              : 'bg-white/20 border-white/30 hover:bg-white/30'
-          }`}
-        >
-          <div className="text-5xl mb-3">🧒</div>
-          <h2 className={`text-xl font-bold ${selected === 'child' ? 'text-purple-700' : 'text-white'}`}>
-            I am a Kid!
-          </h2>
-          <p className={`text-sm mt-1 ${selected === 'child' ? 'text-purple-500' : 'text-purple-100'}`}>
-            Chat with Luca
-          </p>
-        </button>
-
-        <button
-          onClick={() => setSelected('parent')}
-          className={`flex-1 p-6 rounded-2xl border-4 transition-all ${
-            selected === 'parent'
-              ? 'bg-white border-blue-400 scale-105 shadow-2xl'
-              : 'bg-white/20 border-white/30 hover:bg-white/30'
-          }`}
-        >
-          <div className="text-5xl mb-3">👨‍👩‍👧</div>
-          <h2 className={`text-xl font-bold ${selected === 'parent' ? 'text-blue-700' : 'text-white'}`}>
-            I am a Parent
-          </h2>
-          <p className={`text-sm mt-1 ${selected === 'parent' ? 'text-blue-500' : 'text-purple-100'}`}>
-            View dashboard
-          </p>
-        </button>
-      </div>
-
-      {selected && (
-        <button
-          onClick={() => router.push(selected === 'child' ? '/child' : '/parent')}
-          className="bg-white text-purple-700 font-bold text-lg px-10 py-4 rounded-full shadow-2xl hover:scale-105 transition-all"
-        >
-          {selected === 'child' ? 'Lets go! 🚀' : 'Open Dashboard →'}
-        </button>
-      )}
-
-      <p className="text-purple-200 text-sm mt-8 text-center max-w-xs">
-        Luca helps kids grow up curious, healthy, and happy in a digital world 🌍
-      </p>
     </main>
   );
 }

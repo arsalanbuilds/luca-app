@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import Link from 'next/link';
+import { Angry, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Frown, Heart, Home, Laugh, Leaf, Meh, MessageCircle, Smile, Sparkles, Star, Sun, Target, Users } from 'lucide-react';
 import { addMood, addMessage, updateMissions, updateScore, getStore } from '@/lib/store';
 import { detectCrisis, saveAlert, sendParentNotification, requestNotificationPermission, ALERT_CONFIG } from '@/lib/alerts';
 
@@ -41,7 +43,11 @@ export default function ChildApp() {
   const [mode, setMode] = useState<'emotional' | 'tutor'>('emotional');
   const [score, setScore] = useState(120);
   const [missions, setMissions] = useState(INITIAL_MISSIONS);
-  const [sessionMinutes] = useState(12);
+  const [sessionMinutes, setSessionMinutes] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setSessionMinutes(value => value + 1), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [moodDone, setMoodDone] = useState(false);
   const [promptIndex] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -50,7 +56,7 @@ export default function ChildApp() {
     requestNotificationPermission();
     const loadStore = async () => {
       const stored = await getStore();
-      if (stored.score) setScore(stored.score);
+      setScore(stored.score);
       if (stored.missions && stored.missions.length > 0) {
         setMissions(stored.missions.map((m) => ({
           id: m.id,
@@ -95,8 +101,11 @@ export default function ChildApp() {
       const data = await res.json();
       if (!data || data.text === undefined) throw new Error("Invalid response content");
       setUsingSimpleReplies(data.source === 'fallback');
+      if (data.crisisLevel === 'HIGH' || data.crisisLevel === 'MEDIUM') {
+        await saveAlert({ level: data.crisisLevel, message: data.crisisLevel === 'HIGH' ? ALERT_CONFIG.HIGH.label : ALERT_CONFIG.MEDIUM.label, child_message: userMsg, resolved: false });
+      }
       setMessages(prev => [...prev, { role: 'assistant', content: data.text }]);
-      await addMessage('assistant', data.text, data.crisisLevel);
+      await addMessage('assistant', data.text);
     } catch (e) {
       console.error("Fetch failed in handleMoodSelect, falling back:", e);
       setUsingSimpleReplies(true);
@@ -136,8 +145,11 @@ export default function ChildApp() {
       const data = await res.json();
       if (!data || data.text === undefined) throw new Error("Invalid response content");
       setUsingSimpleReplies(data.source === 'fallback');
+      if (!crisisLevel && (data.crisisLevel === 'HIGH' || data.crisisLevel === 'MEDIUM')) {
+        await saveAlert({ level: data.crisisLevel, message: data.crisisLevel === 'HIGH' ? ALERT_CONFIG.HIGH.label : ALERT_CONFIG.MEDIUM.label, child_message: userMessage, resolved: false });
+      }
       setMessages(prev => [...prev, { role: 'assistant', content: data.text }]);
-      await addMessage('assistant', data.text, data.crisisLevel);
+      await addMessage('assistant', data.text);
     } catch (e) {
       console.error("Fetch failed in sendMessage, falling back:", e);
       setUsingSimpleReplies(true);
@@ -159,259 +171,44 @@ export default function ChildApp() {
 
   const completedCount = missions.filter(m => m.done).length;
 
+  const moodFaces = [Laugh, Smile, Meh, Frown, Angry];
+  const navigation = [
+    { key: 'mood', label: 'Today', icon: Home },
+    { key: 'chat', label: 'Chat', icon: MessageCircle },
+    { key: 'missions', label: 'Missions', icon: Target },
+    { key: 'score', label: 'My score', icon: Star },
+  ] as const;
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-violet-500 via-purple-500 to-indigo-600 flex flex-col max-w-sm mx-auto relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-40 h-40 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
-      <div className="absolute bottom-20 left-0 w-32 h-32 bg-white/10 rounded-full translate-y-1/2 -translate-x-1/2 pointer-events-none" />
-
-      {/* Header */}
-      <div className="flex items-center justify-between p-4 pt-10 relative z-10">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center shadow-xl">
-            <span className="text-2xl">🌱</span>
-          </div>
-          <div>
-            <p className="text-white font-bold text-xl leading-none">Luca</p>
-            <p className="text-purple-200 text-xs">your best friend 🫶</p>
-          </div>
+    <main className="app-frame kid-layout">
+      <aside className="app-sidebar kid-sidebar" aria-label="Luca navigation">
+        <Link className="sidebar-logo" href="/" aria-label="Luca home"><Leaf size={23}/></Link>
+        <nav className="sidebar-icons" aria-label="Your space">
+          {navigation.map(({ key, label, icon: Icon }) => <button key={key} className={`sidebar-icon ${screen === key ? 'active' : ''}`} onClick={() => setScreen(key)} aria-label={label} aria-current={screen === key ? 'page' : undefined}><Icon size={20}/></button>)}
+        </nav>
+        <Link href="/parent" className="sidebar-sun" aria-label="Parent view"><Users size={20}/></Link>
+      </aside>
+      <div className="kid-main">
+        <header className="kid-topbar"><Link href="/" className="kid-brand"><span><Leaf size={19}/></span> luca<span className="top-dot">.</span></Link><div className="kid-points"><Star size={15} fill="currentColor"/> {score} <small>points</small></div><Link href="/" className="kid-switch">Switch view <ArrowRight size={14}/></Link></header>
+        <div className="kid-columns">
+          <section className="kid-content">
+            {screen === 'mood' && <>
+              <div className="kid-heading"><div><span className="section-overline">YOUR LITTLE SPACE</span><h1>Hey there, friend <Sun size={24} className="heading-sun"/></h1><p>What would make today a little brighter?</p></div><span className="day-badge"><Sparkles size={16}/> A FRESH START</span></div>
+              <div className="kid-hero"><div className="kid-hero-copy"><span>YOUR MOMENT TO GROW</span><h2>A little joy,<br/>every day.</h2><p>Big adventures start with small steps.</p><button onClick={() => setScreen('missions')}>Find a mission <ArrowRight size={15}/></button></div></div>
+              <div className="content-title"><div><span className="section-overline">LET&#39;S CHECK IN</span><h2>How are you feeling?</h2></div><span>Every feeling belongs here.</span></div>
+              <div className="mood-row">{MOODS.map((mood, index) => { const Face = moodFaces[index]; return <button key={mood.value} onClick={() => handleMoodSelect(mood)} aria-pressed={selectedMood === mood.value} className={`mood-option mood-${index}`}><span><Face size={28} strokeWidth={1.8} aria-hidden="true" /></span><strong>{mood.label}</strong></button>; })}</div>
+              {moodDone && <p className="checkin-note" role="status">Your check-in is saved. Thanks for sharing.</p>}
+              <div className="content-title quick-title"><div><span className="section-overline">PICK A LITTLE ADVENTURE</span><h2>Things to do</h2></div></div>
+              <div className="quick-grid"><button className="quick-card quick-lilac" onClick={() => setScreen('chat')}><span><MessageCircle size={22}/></span><strong>Talk with Luca</strong><small>Share what is on your mind</small><ArrowRight size={17}/></button><button className="quick-card quick-mint" onClick={() => setScreen('missions')}><span><Sparkles size={22}/></span><strong>Try a mission</strong><small>Find a little real-world fun</small><ArrowRight size={17}/></button></div>
+            </>}
+            {screen === 'chat' && <div className="chat-panel"><div className="panel-header"><div><span className="section-overline">A SPACE FOR YOU</span><h1>Talk with Luca</h1><p>Your friendly AI companion.</p></div><span className="panel-icon"><MessageCircle size={25}/></span></div><div className="chat-modes"><button aria-pressed={mode === 'emotional'} onClick={() => setMode('emotional')}>A little chat</button><button aria-pressed={mode === 'tutor'} onClick={() => setMode('tutor')}><BookOpen size={15}/> Homework help</button></div><div className="conversation" aria-live="polite">{messages.length === 0 && <div className="chat-empty"><span><Leaf size={30}/></span><h2>Hi, I am Luca!</h2><p>Tell me what is on your mind.</p></div>}{messages.map((msg,i)=><div key={i} className={`chat-row ${msg.role === 'user' ? 'own' : ''}`}>{msg.role === 'assistant' && <span className="chat-avatar"><Leaf size={16}/></span>}<div className="chat-bubble">{msg.content}</div></div>)}{usingSimpleReplies && <p className="chat-status" role="status">Luca is using simple replies right now.</p>}{loading && <div className="chat-status" role="status">Luca is thinking…</div>}<div ref={messagesEndRef}/></div><div className="chat-compose"><input aria-label={mode === 'emotional' ? 'Message Luca' : 'Homework question'} value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && sendMessage()} placeholder={mode === 'emotional' ? 'Write a little message...' : 'What are you working on?'} /><button aria-label="Send message" onClick={sendMessage} disabled={loading || !input.trim()}><ArrowUp size={21}/></button></div></div>}
+            {screen === 'missions' && <div className="section-panel"><div className="panel-header"><div><span className="section-overline">SMALL ADVENTURES AWAIT</span><h1>Little missions</h1><p>{completedCount} of {missions.length} completed</p></div><span className="panel-icon peach"><Target size={25}/></span></div><div className="mission-feature"><Sparkles size={20}/><div><strong>A little spark for right now</strong><p>{REAL_WORLD_PROMPTS[promptIndex]}</p></div></div><div className="mission-list">{missions.map(mission=><div key={mission.id} className={`mission-row ${mission.done ? 'mission-done' : ''}`}><span className="mission-emoji">{mission.emoji}</span><div><strong>{mission.title}</strong><small>+{mission.points} points</small></div>{mission.done ? <span className="done-label">Done ✓</span> : <button onClick={() => completeMission(mission.id,mission.points)}>Done!</button>}</div>)}</div></div>}
+            {screen === 'score' && <div className="section-panel score-panel"><div className="panel-header"><div><span className="section-overline">EVERY LITTLE WIN COUNTS</span><h1>Your growing score</h1><p>Look at all the good things you have done.</p></div><span className="panel-icon yellow"><Star size={25}/></span></div><div className="score-hero"><span><Star size={27} fill="currentColor"/></span><strong>{score}</strong><small>points and counting</small></div><div className="score-grid"><div><strong>{completedCount}</strong><small>missions done</small></div><div><strong>{sessionMinutes}m</strong><small>this session</small></div><div><strong>—</strong><small>streak coming soon</small></div></div></div>}
+          </section>
+          <aside className="kid-aside"><div className="side-intro"><span className="side-avatar"><Leaf size={23}/></span><div><strong>Hey, friend!</strong><small>Make yourself at home</small></div><span className="side-spark">✳</span></div><div className="side-block"><div className="side-heading"><h2>Today with Luca</h2><span>YOUR SPACE</span></div><div className="reminder"><span className="reminder-icon mint"><Heart size={19}/></span><div><strong>Check in with yourself</strong><small>Every feeling is okay</small></div></div><div className="reminder"><span className="reminder-icon yellow"><Sun size={19}/></span><div><strong>Find a little sunshine</strong><small>Try a real-world mission</small></div></div><div className="reminder"><span className="reminder-icon peach"><Star size={19}/></span><div><strong>Celebrate small wins</strong><small>{completedCount} missions complete</small></div></div></div><div className="side-note"><span><Heart size={19}/></span><h3>A little reminder</h3><p>It is okay to take things one little step at a time.</p><Link href="/parent">Parent view <ArrowRight size={14}/></Link></div><Link className="back-link" href="/"><ArrowLeft size={14}/> Back to welcome</Link></aside>
         </div>
-        <div className="bg-white/20 backdrop-blur rounded-2xl px-4 py-2 border border-white/30">
-          <p className="text-white font-bold text-sm">⭐ {score}</p>
-          <p className="text-purple-200 text-xs text-center">points</p>
-        </div>
+        <nav className="kid-bottom-nav" aria-label="Your space">{navigation.map(({key,label,icon:Icon})=><button key={key} className={screen === key ? 'active' : ''} onClick={() => setScreen(key)} aria-current={screen === key ? 'page' : undefined}><Icon size={19}/><span>{label}</span></button>)}</nav>
       </div>
-
-      {/* Nav */}
-      <div className="flex mx-4 bg-white/15 backdrop-blur rounded-2xl p-1 mb-4 relative z-10">
-        {[
-          { key: 'mood', emoji: '😊', label: 'Mood' },
-          { key: 'chat', emoji: '💬', label: 'Chat' },
-          { key: 'missions', emoji: '🎯', label: 'Missions' },
-          { key: 'score', emoji: '🏆', label: 'Score' },
-        ].map(tab => (
-          <button
-            key={tab.key}
-            onClick={() => setScreen(tab.key as typeof screen)}
-            className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${
-              screen === tab.key ? 'bg-white text-purple-700 shadow-lg scale-105' : 'text-white/80 hover:text-white'
-            }`}
-          >
-            <div>{tab.emoji}</div>
-            <div>{tab.label}</div>
-          </button>
-        ))}
-      </div>
-
-      <div className="flex-1 mx-4 mb-6 relative z-10">
-
-        {/* MOOD */}
-        {screen === 'mood' && (
-          <div className="space-y-4">
-            <div className="bg-white rounded-3xl p-6 shadow-2xl">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-14 h-14 bg-gradient-to-br from-purple-400 to-indigo-500 rounded-2xl flex items-center justify-center shadow-lg">
-                  <span className="text-2xl">🌱</span>
-                </div>
-                <div>
-                  <h2 className="text-xl font-bold text-gray-800">Hey bestie!! 👋</h2>
-                  <p className="text-gray-400 text-sm">how are you feeling rn?</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-5 gap-2">
-                {MOODS.map(mood => (
-                  <button
-                    key={mood.value}
-                    onClick={() => handleMoodSelect(mood)}
-                    className={`flex flex-col items-center p-2 rounded-2xl transition-all hover:scale-110 ${
-                      selectedMood === mood.value ? 'bg-purple-50 scale-110 ring-2 ring-purple-400' : ''
-                    }`}
-                  >
-                    <span className="text-3xl">{mood.emoji}</span>
-                    <span className="text-xs text-gray-500 mt-1 font-medium">{mood.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="bg-white/20 backdrop-blur rounded-3xl p-4 border border-white/30">
-              <p className="text-white font-bold text-sm mb-1">🌟 Luca&#39;s challenge for today</p>
-              <p className="text-purple-100 text-sm">Go outside and find 3 interesting things. Come back and tell me about them — I wanna know EVERYTHING!! 🌳</p>
-            </div>
-            {moodDone && (
-              <div className="bg-green-400/20 backdrop-blur rounded-3xl p-4 border border-green-300/30">
-                <p className="text-white font-bold text-sm">✅ Mood checked in! +5 pts earned 🎉</p>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* CHAT */}
-        {screen === 'chat' && (
-          <div className="bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden" style={{ height: '70vh' }}>
-            <div className="flex gap-2 p-3 bg-gray-50 border-b border-gray-100">
-              <button onClick={() => setMode('emotional')} className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${mode === 'emotional' ? 'bg-purple-600 text-white shadow-lg' : 'bg-gray-100 text-gray-500'}`}>
-                🫶 Talk to Luca
-              </button>
-              <button onClick={() => setMode('tutor')} className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all ${mode === 'tutor' ? 'bg-blue-600 text-white shadow-lg' : 'bg-gray-100 text-gray-500'}`}>
-                📚 Homework Help
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {messages.length === 0 && (
-                <div className="text-center mt-8">
-                  <div className="w-16 h-16 bg-gradient-to-br from-purple-400 to-indigo-500 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg">
-                    <span className="text-3xl">🌱</span>
-                  </div>
-                  <p className="text-gray-700 font-bold">heyyy!! I&#39;m Luca 🫶</p>
-                  <p className="text-gray-400 text-sm mt-1">your actual best friend.<br />tell me anything!!</p>
-                </div>
-              )}
-              {messages.map((msg, i) => (
-                <div key={i} className={`flex items-end gap-2 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  {msg.role === 'assistant' && (
-                    <div className="w-8 h-8 bg-gradient-to-br from-purple-400 to-indigo-500 rounded-xl flex items-center justify-center flex-shrink-0 shadow">
-                      <span className="text-sm">🌱</span>
-                    </div>
-                  )}
-                  <div className={`max-w-xs px-4 py-3 rounded-2xl text-sm leading-relaxed ${
-                    msg.role === 'user'
-                      ? 'bg-gradient-to-br from-purple-500 to-indigo-600 text-white rounded-br-sm shadow-lg'
-                      : 'bg-gray-100 text-gray-800 rounded-bl-sm'
-                  }`}>
-                    {msg.content}
-                  </div>
-                </div>
-              ))}
-              {usingSimpleReplies && (
-                <p role="status" className="mx-3 my-2 text-center text-xs text-gray-600">Luca is using simple replies right now.</p>
-              )}
-              {loading && (
-                <div className="flex items-end gap-2">
-                  <div className="w-8 h-8 bg-gradient-to-br from-purple-400 to-indigo-500 rounded-xl flex items-center justify-center shadow">
-                    <span className="text-sm">🌱</span>
-                  </div>
-                  <div className="bg-gray-100 px-4 py-3 rounded-2xl rounded-bl-sm">
-                    <div className="flex gap-1">
-                      <div className="w-2 h-2 bg-purple-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                      <div className="w-2 h-2 bg-purple-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                      <div className="w-2 h-2 bg-purple-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
-                    </div>
-                  </div>
-                </div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-            <div className="p-3 border-t border-gray-100 bg-white flex gap-2 items-center">
-              <input
-                value={input}
-                onChange={e => setInput(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && sendMessage()}
-                placeholder={mode === 'emotional' ? "tell luca anything... 🫶" : "paste your homework here..."}
-                className="flex-1 bg-gray-100 rounded-2xl px-4 py-2.5 text-sm outline-none text-gray-700 placeholder-gray-400"
-              />
-              <button
-                onClick={sendMessage}
-                disabled={loading || !input.trim()}
-                className="w-10 h-10 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-2xl flex items-center justify-center text-white shadow-lg disabled:opacity-40 transition-all hover:scale-105"
-              >
-                <span className="text-lg">↑</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* MISSIONS */}
-        {screen === 'missions' && (
-          <div className="space-y-3">
-            <div className="bg-gradient-to-r from-orange-400 to-pink-500 rounded-3xl p-4 shadow-xl">
-              <p className="text-white font-bold text-sm mb-1">⚡ Luca&#39;s spark for right now!</p>
-              <p className="text-orange-100 text-sm">{REAL_WORLD_PROMPTS[promptIndex]}</p>
-            </div>
-            <div className="bg-white rounded-3xl p-5 shadow-2xl">
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <h2 className="text-xl font-bold text-gray-800">Missions 🎯</h2>
-                  <p className="text-gray-400 text-sm">{completedCount}/{missions.length} done today</p>
-                </div>
-                <div className="bg-purple-100 rounded-2xl px-3 py-2 text-center">
-                  <p className="text-purple-700 font-bold text-lg">{Math.round((completedCount / missions.length) * 100)}%</p>
-                  <p className="text-purple-400 text-xs">done</p>
-                </div>
-              </div>
-              <div className="w-full bg-gray-100 rounded-full h-2 mb-4">
-                <div className="bg-gradient-to-r from-purple-500 to-indigo-500 h-2 rounded-full transition-all duration-500" style={{ width: `${(completedCount / missions.length) * 100}%` }} />
-              </div>
-              <div className="space-y-2">
-                {missions.map(mission => (
-                  <div key={mission.id} className={`flex items-center gap-3 p-3 rounded-2xl transition-all ${mission.done ? 'bg-green-50 border-2 border-green-200' : 'bg-gray-50 border-2 border-transparent'}`}>
-                    <span className="text-2xl">{mission.emoji}</span>
-                    <div className="flex-1">
-                      <p className={`text-sm font-semibold ${mission.done ? 'text-green-600 line-through' : 'text-gray-700'}`}>{mission.title}</p>
-                      <p className="text-xs text-purple-400 font-medium">+{mission.points} pts</p>
-                    </div>
-                    {mission.done ? (
-                      <span className="text-xl">✅</span>
-                    ) : (
-                      <button onClick={() => completeMission(mission.id, mission.points)} className="bg-gradient-to-r from-purple-500 to-indigo-600 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow hover:scale-105 transition-all">
-                        Done!
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* SCORE */}
-        {screen === 'score' && (
-          <div className="space-y-3">
-            <div className="bg-white rounded-3xl p-6 shadow-2xl text-center">
-              <h2 className="text-xl font-bold text-gray-800 mb-4">My Score 🏆</h2>
-              <div className="w-36 h-36 rounded-3xl bg-gradient-to-br from-purple-500 to-indigo-600 flex flex-col items-center justify-center mx-auto mb-4 shadow-2xl">
-                <span className="text-4xl font-black text-white">{score}</span>
-                <span className="text-purple-200 text-sm font-medium">points</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 mb-4">
-                <div className="bg-orange-50 rounded-2xl p-3">
-                  <p className="text-2xl font-black text-orange-500">7🔥</p>
-                  <p className="text-xs text-gray-400 font-medium">day streak</p>
-                </div>
-                <div className="bg-green-50 rounded-2xl p-3">
-                  <p className="text-2xl font-black text-green-500">{completedCount}✅</p>
-                  <p className="text-xs text-gray-400 font-medium">missions</p>
-                </div>
-                <div className="bg-blue-50 rounded-2xl p-3">
-                  <p className="text-2xl font-black text-blue-500">12m</p>
-                  <p className="text-xs text-gray-400 font-medium">screen time</p>
-                </div>
-              </div>
-            </div>
-            <div className="bg-white/20 backdrop-blur rounded-3xl p-4 border border-white/30">
-              <p className="text-white font-bold text-sm">🌱 Luca says...</p>
-              <p className="text-purple-100 text-sm mt-1">&quot;omg you&#39;re doing SO well!! keep going, I&#39;m literally so proud of you rn 🫶✨&quot;</p>
-            </div>
-            <div className="bg-white rounded-3xl p-4 shadow-xl">
-              <p className="text-gray-700 font-bold text-sm mb-3">🌍 Real World Score breakdown</p>
-              {[
-                { label: 'Physical activity', emoji: '🏃', pct: Math.min(completedCount * 15, 100) },
-                { label: 'Social time', emoji: '🤝', pct: Math.min(completedCount * 10, 100) },
-                { label: 'Creative time', emoji: '🎨', pct: Math.min(completedCount * 12, 100) },
-                { label: 'Learning', emoji: '📚', pct: Math.min(messages.length * 5, 100) },
-              ].map(item => (
-                <div key={item.label} className="mb-2">
-                  <div className="flex justify-between text-xs text-gray-500 mb-1">
-                    <span>{item.emoji} {item.label}</span>
-                    <span>{item.pct}%</span>
-                  </div>
-                  <div className="w-full bg-gray-100 rounded-full h-1.5">
-                    <div className="bg-gradient-to-r from-purple-400 to-indigo-500 h-1.5 rounded-full transition-all" style={{ width: `${item.pct}%` }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+    </main>
   );
 }
