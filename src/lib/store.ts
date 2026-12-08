@@ -1,5 +1,11 @@
 import { supabase } from './supabase';
 
+export type StoredMission = { id: number; title: string; emoji: string; points: number; done: boolean };
+export type StoredMood = { mood: string; emoji: string; created_at: string };
+export type StoredMessage = { role: string; content: string; created_at: string };
+export type LucaStore = { moods: StoredMood[]; messages: StoredMessage[]; missions: StoredMission[]; score: number; screenMinutes: number; crisis: null };
+
+
 export async function addMood(mood: string, emoji: string) {
   if (supabase) {
     try {
@@ -60,7 +66,7 @@ export async function addMessage(role: string, content: string, crisisLevel?: st
   }
 }
 
-export async function updateMissions(missions: any[]) {
+export async function updateMissions(missions: StoredMission[]) {
   if (supabase) {
     try {
       let hasError = false;
@@ -100,7 +106,7 @@ export async function updateScore(value: number) {
   }
 }
 
-export async function getStore() {
+export async function getStore(): Promise<LucaStore> {
   if (supabase) {
     try {
       const [moods, messages, missions, score] = await Promise.all([
@@ -176,7 +182,7 @@ export async function resolveCrisis() {
 
   if (typeof window !== 'undefined') {
     const alerts = JSON.parse(localStorage.getItem('luca_alerts') || '[]');
-    const updated = alerts.map((a: any) => ({ ...a, resolved: true }));
+    const updated = alerts.map((a: Record<string, unknown>) => ({ ...a, resolved: true }));
     localStorage.setItem('luca_alerts', JSON.stringify(updated));
   }
 }
