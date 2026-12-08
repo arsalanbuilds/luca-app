@@ -80,3 +80,28 @@ button:not(:disabled), a { cursor:pointer; } button,a { -webkit-tap-highlight-co
 .feelings-heading { margin-bottom:12px; }
 .checkin-hint { margin-top:clamp(10px,2dvh,18px); }
 @media(max-height:700px){.kid-topbar{height:58px}.kid-content{padding-bottom:90px}.mascot-wrap{height:clamp(100px,18dvh,140px)}.mascot-wrap img{width:clamp(115px,19dvh,150px);height:clamp(115px,19dvh,150px)}.first-checkin{padding-top:10px}.checkin-copy h1{font-size:25px}.feelings-card{margin-top:10px;padding-top:12px;padding-bottom:12px}.feelings-heading{margin-bottom:9px}.checkin-hint{margin-top:9px}}
+
+/* Fit the welcome choices within the available viewport. */
+.choose-header { padding-top:clamp(12px,2.3dvh,25px); padding-bottom:clamp(10px,1.8dvh,20px); }
+.choose-layout { min-height:calc(100dvh - 80px); padding-top:12px; padding-bottom:24px; gap:clamp(30px,5vw,80px); }
+.choose-intro h1 { font-size:clamp(38px,min(5vw,8dvh),62px); margin:clamp(8px,1.5dvh,16px) 0; }
+.choose-illustration { height:clamp(170px,35dvh,340px); margin-top:clamp(12px,2.5dvh,24px); }
+.choose-panel { padding:clamp(22px,3.5dvh,42px); }
+.choose-panel-icon { margin-bottom:clamp(14px,2.6dvh,25px); }
+.choose-options { margin-top:clamp(15px,2.7dvh,25px); gap:10px; }
+.choose-option { min-height:clamp(72px,10dvh,90px); }
+.choose-panel .choose-footer { margin-top:clamp(15px,2.8dvh,25px); }
+@media(max-width:760px){
+  .choose-header { padding:clamp(10px,1.8dvh,18px) 6%; }
+  .choose-layout { min-height:0; gap:clamp(10px,2dvh,18px); padding:4px 6% 20px; }
+  .choose-intro h1 { font-size:clamp(29px,5dvh,36px); margin:7px 0; }
+  .choose-intro p { font-size:13px; line-height:1.4; }
+  .choose-illustration { height:clamp(110px,19dvh,175px); margin-top:clamp(8px,1.6dvh,14px); }
+  .choose-panel { padding:clamp(15px,2.5dvh,24px); }
+  .choose-panel h2 { font-size:clamp(24px,4dvh,28px); margin:7px 0 4px; }
+  .choose-panel > p { font-size:13px; line-height:1.4; }
+  .choose-options { margin-top:clamp(10px,1.8dvh,16px); gap:8px; }
+  .choose-option { min-height:clamp(65px,9dvh,78px); padding:10px 14px; }
+  .choice-icon { width:44px; height:44px; border-radius:14px; }
+  .choose-panel .choose-footer { margin-top:clamp(10px,1.5dvh,16px); }
+}
