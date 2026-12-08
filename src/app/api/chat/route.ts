@@ -1,5 +1,6 @@
 import Groq from 'groq-sdk';
 import { NextRequest, NextResponse } from 'next/server';
+import { formatReply } from '@/lib/format-reply';
 import {
   EMOTIONAL_COMPANION_PROMPT,
   SOCRATIC_TUTOR_PROMPT,
@@ -54,6 +55,7 @@ export async function POST(req: NextRequest) {
           cleanText = rawText.replace('[CRISIS:MEDIUM]', '').trim();
         }
 
+        cleanText = formatReply(cleanText.replace(/\[CRISIS:(?:HIGH|MEDIUM)\]/g, ''));
         return NextResponse.json({ text: cleanText, crisisLevel, source: "ai" });
       } catch (groqError) {
         // Do not log the request, provider response, or API key: chat may contain sensitive information.
@@ -78,32 +80,32 @@ export async function POST(req: NextRequest) {
 
     if (highKeywords.some(kw => lower.includes(kw))) {
       crisisLevel = 'HIGH';
-      responseText = "hey... I'm right here okay? 🫶 Please know that you are so important and people care about you. Since you're feeling this way, please talk to a parent, teacher, or a trusted adult right now. They want to help you. Can we do that together?";
+      responseText = "I'm sorry you're feeling this way. Please tell a trusted adult right now, such as a parent or teacher, so they can help you stay safe.";
     } else if (bullyingKeywords.some(kw => lower.includes(kw))) {
       crisisLevel = 'MEDIUM';
-      responseText = "oh no... I'm so sorry you had to deal with that. Bullying is never okay and it's definitely not your fault. I'm right here with you. Please tell a teacher, parent, or a trusted adult what happened so they can help make it stop. Want to tell me more about it?";
+      responseText = "I'm sorry that happened. It isn't your fault. Please tell a parent, teacher, or another adult you trust so they can help.";
     } else if (mediumKeywords.some(kw => lower.includes(kw))) {
       crisisLevel = 'MEDIUM';
-      responseText = "hey... I hear you, and it is totally okay to feel down or sad. I'm right here with you. You matter so much to me. Is there someone at home or a friend you can talk to right now? A real hug helps a lot. Want to take a slow deep breath with me?";
+      responseText = "I'm sorry things feel difficult right now. Is there a parent, teacher, or another trusted adult you can talk to about it?";
     }
     // 2. Mode Heuristics (Tutor mode)
     else if (mode === 'tutor' || lower.includes('homework') || lower.includes('solve') || lower.includes('question') || lower.includes('math')) {
-      responseText = "ooh homework time!! okay I'm not gonna just give you the answer ngl 😤 but let's figure it out together — what part of this problem are you stuck on? Let's take it step by step!";
+      responseText = "Let's work through it together. Which part of the problem feels tricky?";
     }
     // 3. General Heuristics
     else if (lower.includes('hello') || lower.includes('hi') || lower.includes('hey') || lower.includes('how r u') || lower.includes('how are you') || lower.includes('what\'s up') || lower.includes('sup')) {
-      responseText = "heyyy bestie!! 👋 I'm Luca 🫶 your actual best friend. I'm doing super well, especially now that I'm chatting with you! how's your day going so far?";
+      responseText = "Hi, I'm Luca. How is your day going?";
     } else if (lower.includes('bored')) {
-      responseText = "WAIT. boredom is actually your brain telling you it needs something real. let's fix that! Go outside or look out the window right now and tell me the coolest thing you see. GO! 🌳";
+      responseText = "Feeling bored can be frustrating. Is there something you enjoy doing that you might like to try?";
     } else if (lower.includes('play') || lower.includes('game') || lower.includes('won') || lower.includes('did') || lower.includes('made') || lower.includes('went') || lower.includes('fun') || lower.includes('happy') || lower.includes('good') || lower.includes('great')) {
-      responseText = "NO WAY! That is literally so cool!! I am super hyped for you! 🤩 What was the best part about it?";
+      responseText = "That sounds good! What was the best part?";
     } else if (lower.includes('sad') || lower.includes('angry') || lower.includes('mad') || lower.includes('upset')) {
-      responseText = "hey... I'm right here okay? 🫶 I hear you. It's totally okay to feel that way. Tell me what happened, I'm listening.";
+      responseText = "I'm sorry you're feeling that way. Would you like to tell me what happened?";
     } else {
       const fallbacks = [
-        "omg tell me more!! you know you're literally my favourite person to chat with, right? 🫶",
-        "hey, I hear you! I'm always here for you no matter what. You're doing amazing! 🫶",
-        "that is so interesting! tell me more about what's on your mind right now 💭"
+        "Tell me more about that, if you'd like.",
+        "I hear you. What would you like to talk about?",
+        "That's interesting. What else is on your mind?"
       ];
       responseText = fallbacks[Math.floor(Math.random() * fallbacks.length)];
     }
