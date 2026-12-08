@@ -69,3 +69,14 @@ button:not(:disabled), a { cursor:pointer; } button,a { -webkit-tap-highlight-co
 .feelings-card { background:#fff; border-radius:22px; padding:19px 12px 20px; margin-top:24px; box-shadow:0 8px 30px #5c558c0c; }.feelings-heading { padding:0 5px; display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:17px; }.feelings-heading strong { color:#39384c; font-size:14px; }.feelings-heading span { color:#9997a7; font-size:10px; }.first-checkin .mood-row { gap:2px; }.first-checkin .mood-option { gap:7px; font-size:10px; color:#66657a; padding:0; min-width:0; }.first-checkin .mood-option > span { width:50px; height:50px; border-radius:17px; }.mood-0 > span{background:#e4f2dc}.mood-1 > span{background:#e1f2ea}.mood-2 > span{background:#fff0cf}.mood-3 > span{background:#e1e6fb}.mood-4 > span{background:#fbe1df}.checkin-hint { display:flex; align-items:center; justify-content:center; gap:6px; color:#8c86ac; font-size:11px; margin:18px 0 0; }
 .kid-layout .chat-panel,.kid-layout .section-panel { margin-top:12px; }.kid-layout .chat-modes button[aria-pressed="true"],.kid-layout .chat-compose button,.kid-layout .mission-row button,.kid-layout .chat-row.own .chat-bubble { background:#776cca; }.kid-layout .chat-panel { min-height:calc(100dvh - 185px); }.kid-layout .conversation { min-height:260px; }
 @media(max-width:360px){.kid-content{padding-left:12px;padding-right:12px}.first-checkin{padding-left:10px;padding-right:10px}.first-checkin .mood-option > span{width:44px;height:44px}.checkin-copy h1{font-size:27px}.mascot-wrap{height:175px}.mascot-wrap img{width:180px;height:180px}}
+
+/* Fit the check-in at normal zoom while allowing scrolling on short screens. */
+.first-checkin { min-height:0; padding-top:clamp(12px,2.2dvh,22px); }
+.mascot-wrap { height:clamp(122px,20dvh,190px); }
+.mascot-wrap img { width:clamp(135px,21dvh,195px); height:clamp(135px,21dvh,195px); }
+.checkin-copy h1 { font-size:clamp(25px,4dvh,30px); margin:6px 0; }
+.checkin-copy p { line-height:1.45; }
+.feelings-card { margin-top:clamp(12px,2.6dvh,22px); padding-top:15px; padding-bottom:16px; }
+.feelings-heading { margin-bottom:12px; }
+.checkin-hint { margin-top:clamp(10px,2dvh,18px); }
+@media(max-height:700px){.kid-topbar{height:58px}.kid-content{padding-bottom:90px}.mascot-wrap{height:clamp(100px,18dvh,140px)}.mascot-wrap img{width:clamp(115px,19dvh,150px);height:clamp(115px,19dvh,150px)}.first-checkin{padding-top:10px}.checkin-copy h1{font-size:25px}.feelings-card{margin-top:10px;padding-top:12px;padding-bottom:12px}.feelings-heading{margin-bottom:9px}.checkin-hint{margin-top:9px}}
