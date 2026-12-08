@@ -14,6 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Luca",
+  icons: { icon: [{ url: "/luca-icon.png?v=2", type: "image/png" }], apple: [{ url: "/apple-icon.png?v=2" }] },
   description: "A prototype companion for children and their families.",
 };
 

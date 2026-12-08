@@ -105,3 +105,12 @@ button:not(:disabled), a { cursor:pointer; } button,a { -webkit-tap-highlight-co
   .choice-icon { width:44px; height:44px; border-radius:14px; }
   .choose-panel .choose-footer { margin-top:clamp(10px,1.5dvh,16px); }
 }
+
+/* Keep the Today check-in visible with reduced viewport height or browser zoom. */
+@media(max-height:650px){
+ .kid-topbar{height:52px}.kid-content{padding-bottom:78px}.first-checkin{padding-top:7px;padding-bottom:5px}.checkin-greeting{font-size:10px}.checkin-stars{font-size:17px}
+ .mascot-wrap{height:clamp(65px,15dvh,100px)}.mascot-wrap img{width:clamp(80px,16dvh,110px);height:clamp(80px,16dvh,110px)}
+ .checkin-copy h1{font-size:clamp(21px,4dvh,25px);line-height:1.05;margin:4px 0}.checkin-copy p{font-size:12px;line-height:1.3}
+ .feelings-card{margin-top:8px;padding:9px 10px 10px}.feelings-heading{margin-bottom:7px}.first-checkin .mood-option{gap:3px}.first-checkin .mood-option > span{width:44px;height:44px;border-radius:14px}
+ .checkin-hint{margin-top:7px}.kid-bottom-nav{padding-top:4px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+}
