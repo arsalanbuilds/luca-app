@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
         if (sessionMinutes >= 60) systemWithContext += '\n\nContext: [NUDGE:60]';
 
         const response = await client.chat.completions.create({
-          model: 'llama-3.3-70b-versatile',
+          model: 'openai/gpt-oss-120b',
           max_tokens: 1024,
           messages: [
             { role: 'system', content: systemWithContext },
@@ -54,10 +54,14 @@ export async function POST(req: NextRequest) {
           cleanText = rawText.replace('[CRISIS:MEDIUM]', '').trim();
         }
 
-        return NextResponse.json({ text: cleanText, crisisLevel });
+        return NextResponse.json({ text: cleanText, crisisLevel, source: "ai" });
       } catch (groqError) {
-        console.error("Groq API call failed, falling back to local mock responder:", groqError);
+        // Do not log the request, provider response, or API key: chat may contain sensitive information.
+        const status = groqError instanceof Groq.APIError ? groqError.status : undefined;
+        console.error("Chat provider request failed", { status: status ?? "unavailable" });
       }
+    } else {
+      console.error("Chat provider is not configured: GROQ_API_KEY is missing.");
     }
 
     // Fallback local mock AI responder
@@ -104,7 +108,7 @@ export async function POST(req: NextRequest) {
       responseText = fallbacks[Math.floor(Math.random() * fallbacks.length)];
     }
 
-    return NextResponse.json({ text: responseText, crisisLevel });
+    return NextResponse.json({ text: responseText, crisisLevel, source: "fallback" });
   } catch (err) {
     console.error("Error in chat route:", err);
     return NextResponse.json({ error: 'Something went wrong' }, { status: 500 });

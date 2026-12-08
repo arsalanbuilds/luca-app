@@ -37,6 +37,7 @@ export default function ChildApp() {
   const [messages, setMessages] = useState<{ role: string; content: string }[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [usingSimpleReplies, setUsingSimpleReplies] = useState(false);
   const [mode, setMode] = useState<'emotional' | 'tutor'>('emotional');
   const [score, setScore] = useState(120);
   const [missions, setMissions] = useState(INITIAL_MISSIONS);
@@ -93,10 +94,12 @@ export default function ChildApp() {
       if (!res.ok) throw new Error("HTTP error " + res.status);
       const data = await res.json();
       if (!data || data.text === undefined) throw new Error("Invalid response content");
+      setUsingSimpleReplies(data.source === 'fallback');
       setMessages(prev => [...prev, { role: 'assistant', content: data.text }]);
       await addMessage('assistant', data.text, data.crisisLevel);
     } catch (e) {
       console.error("Fetch failed in handleMoodSelect, falling back:", e);
+      setUsingSimpleReplies(true);
       const fallback = "HEY!! So glad you're here 🫶 tell me everything, what's going on??";
       setMessages(prev => [...prev, { role: 'assistant', content: fallback }]);
       await addMessage('assistant', fallback);
@@ -132,10 +135,12 @@ export default function ChildApp() {
       if (!res.ok) throw new Error("HTTP error " + res.status);
       const data = await res.json();
       if (!data || data.text === undefined) throw new Error("Invalid response content");
+      setUsingSimpleReplies(data.source === 'fallback');
       setMessages(prev => [...prev, { role: 'assistant', content: data.text }]);
       await addMessage('assistant', data.text, data.crisisLevel);
     } catch (e) {
       console.error("Fetch failed in sendMessage, falling back:", e);
+      setUsingSimpleReplies(true);
       const fallback = "omg sorry give me a sec and try again!! 😭";
       setMessages(prev => [...prev, { role: 'assistant', content: fallback }]);
       await addMessage('assistant', fallback);
@@ -276,6 +281,9 @@ export default function ChildApp() {
                   </div>
                 </div>
               ))}
+              {usingSimpleReplies && (
+                <p role="status" className="mx-3 my-2 text-center text-xs text-gray-600">Luca is using simple replies right now.</p>
+              )}
               {loading && (
                 <div className="flex items-end gap-2">
                   <div className="w-8 h-8 bg-gradient-to-br from-purple-400 to-indigo-500 rounded-xl flex items-center justify-center shadow">
