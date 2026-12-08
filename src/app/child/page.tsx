@@ -184,9 +184,9 @@ export default function ChildApp() {
       <aside className="app-sidebar kid-sidebar" aria-label="Luca navigation">
         <Link className="sidebar-logo" href="/" aria-label="Luca home"><Leaf size={23}/></Link>
         <nav className="sidebar-icons" aria-label="Your space">
-          {navigation.map(({ key, label, icon: Icon }) => <button key={key} className={`sidebar-icon ${screen === key ? 'active' : ''}`} onClick={() => setScreen(key)} aria-label={label} aria-current={screen === key ? 'page' : undefined}><Icon size={20}/></button>)}
+          {navigation.map(({ key, label, icon: Icon }) => <button key={key} className={`sidebar-icon ${screen === key ? 'active' : ''}`} onClick={() => setScreen(key)} aria-label={label} aria-current={screen === key ? 'page' : undefined}><Icon size={20}/><span>{label}</span></button>)}
         </nav>
-        <Link href="/parent" className="sidebar-sun" aria-label="Parent view"><Users size={20}/></Link>
+        <Link href="/parent" className="sidebar-sun" aria-label="Parent view"><Users size={20}/><span>Parent view</span></Link>
       </aside>
       <div className="kid-main">
         <header className="kid-topbar"><Link href="/" className="kid-brand"><span><Leaf size={19}/></span> luca<span className="top-dot">.</span></Link><div className="kid-points"><Star size={15} fill="currentColor"/> {score} <small>points</small></div><Link href="/" className="kid-switch">Switch view <ArrowRight size={14}/></Link></header>
