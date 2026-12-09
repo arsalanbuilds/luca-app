@@ -7,6 +7,10 @@
 
 ---
 
+## A look inside Luca
+
+![Luca welcome page and mobile mood check-in](docs/screenshots/luca-preview.webp)
+
 ## Explore Luca
 
 Choose **Child** or **Parent** on the welcome screen. The child experience opens with a mood check-in and uses a mobile-style layout; the parent dashboard shows the information available to this prototype.
